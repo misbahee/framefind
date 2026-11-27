@@ -7,7 +7,7 @@ celery_app = Celery(
     "framefind",
     broker=settings.BROKER_URL,
     include=[
-        "app.tasks.photo_tasks",
+        "app.photos.tasks",
     ],
 )
 
