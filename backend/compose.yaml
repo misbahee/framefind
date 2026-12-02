@@ -10,11 +10,11 @@ services:
       - "--appendonly"
       - "yes"
     healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
+      test: [ "CMD", "valkey-cli", "ping" ]
       interval: 5s
       timeout: 5s
       retries: 5
-    ports: ["6379:6379"]
+    ports: [ "6379:6379" ]
     volumes:
       - "valkey_data:/data"
 
@@ -22,11 +22,11 @@ services:
     image: "pgvector/pgvector:pg16"
     restart: "unless-stopped"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U framefind_user -d framefind_db"]
+      test: [ "CMD-SHELL", "pg_isready -U framefind_user -d framefind_db" ]
       interval: 5s
       timeout: 5s
       retries: 5
-    ports: ["5432:5432"]
+    ports: [ "5432:5432" ]
     environment:
       POSTGRES_USER: "framefind_user"
       POSTGRES_PASSWORD: "1149"
@@ -45,6 +45,8 @@ services:
     environment:
       DATABASE_URL: "postgresql+asyncpg://framefind_user:1149@db:5432/framefind_db"
       BROKER_URL: "redis://valkey:6379/0"
+      S3_ENDPOINT_URL: "http://rustfs:9000"
+      S3_PUBLIC_ENDPOINT_URL: "http://localhost:9000"
     depends_on:
       valkey:
         condition: "service_healthy"
@@ -56,19 +58,33 @@ services:
     image: "framefind-backend:latest"
     restart: "unless-stopped"
     # Update "app.celery_app" to match your actual Celery module path
-    command: ["/app/.venv/bin/celery", "-A", "app.celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    command: [ "/app/.venv/bin/celery", "-A", "app.celery_app", "worker", "--loglevel=info", "--concurrency=2" ]
     env_file:
       - .env
     environment:
       DATABASE_URL: "postgresql+asyncpg://framefind_user:1149@db:5432/framefind_db"
       BROKER_URL: "redis://valkey:6379/0"
+      S3_ENDPOINT_URL: "http://rustfs:9000"
+      S3_PUBLIC_ENDPOINT_URL: "http://localhost:9000"
     depends_on:
       valkey:
         condition: "service_healthy"
       db:
         condition: "service_healthy"
+  rustfs:
+    image: "rustfs/rustfs:latest"
+    restart: "unless-stopped"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      RUSTFS_ACCESS_KEY: "rustfsadmin"
+      RUSTFS_SECRET_KEY: "rustfsadmin"
+    volumes:
+      - "rustfs_data:/data"
 
 volumes:
   valkey_data:
   postgres_data:
+  rustfs_data:
 
