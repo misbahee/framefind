@@ -12,5 +12,7 @@ class InvitationResponse(BaseModel):
     description: str | None
     already_joined: bool
 
+
 class InvitationLinkResponse(BaseModel):
-    invite_url: str
+    invitation_token: str
+    invitation_url: str

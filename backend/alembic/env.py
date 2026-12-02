@@ -1,23 +1,21 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-
 from alembic import context
-
 from app.core.base import Base
 from app.core.config import settings
-from app.events.models import Event, EventMembership  # noqa: F401
-from app.photos.models import FaceEmbedding, Photo  # noqa: F401
-from app.users.models import User  # noqa: F401
+from app.events.models import Event, EventMembership
+from app.photos.models import FaceEmbedding, Photo
+from app.users.models import User
+from sqlalchemy import engine_from_config, pool
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
+sync_url = settings.DATABASE_URL.replace("+asyncpg", "+psycopg")
 config.set_main_option(
     "sqlalchemy.url",
-    settings.DATABASE_URL,
+    sync_url,
 )
 
 
@@ -76,9 +74,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()

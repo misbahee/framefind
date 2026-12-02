@@ -1,11 +1,10 @@
 import uuid
 from datetime import date, datetime, timezone
 
+from app.core.base import Base
 from sqlalchemy import Date, DateTime, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from app.core.base import Base
 
 
 class Event(Base):
@@ -19,8 +18,20 @@ class Event(Base):
 
     owner_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("users.id"),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
         nullable=False,
+    )
+
+    cover_photo_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "photos.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_events_cover_photo_id",
+        ),
+        nullable=True,
     )
 
     name: Mapped[str] = mapped_column(
@@ -41,11 +52,6 @@ class Event(Base):
     description: Mapped[str | None] = mapped_column(
         Text,
         nullable=True,
-    )
-
-    drive_folder_id: Mapped[str] = mapped_column(
-        String(255),
-        nullable=False,
     )
 
     invitation_token: Mapped[str] = mapped_column(
@@ -79,10 +85,20 @@ class Event(Base):
 
     memberships: Mapped[list["EventMembership"]] = relationship(
         back_populates="event",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
 
     photos: Mapped[list["Photo"]] = relationship(
         back_populates="event",
+        foreign_keys="Photo.event_id",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+    cover_photo: Mapped["Photo | None"] = relationship(
+        foreign_keys=[cover_photo_id],
+        post_update=True,
     )
 
 
@@ -105,13 +121,14 @@ class EventMembership(Base):
 
     event_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("events.id"),
+        ForeignKey("events.id", ondelete="CASCADE"),
         nullable=False,
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("users.id"),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
         nullable=False,
     )
 

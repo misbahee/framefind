@@ -6,6 +6,10 @@ class DomainError(Exception):
         super().__init__(message)
 
 
+class AuthenticationError(DomainError):
+    pass
+
+
 class EventNotFoundError(DomainError):
     pass
 
@@ -14,11 +18,19 @@ class PhotoNotFoundError(DomainError):
     pass
 
 
+class InvitationNotFoundError(DomainError):
+    pass
+
+
 class InvalidInvitationError(DomainError):
     pass
 
 
 class NotEventOrganizerError(DomainError):
+    pass
+
+
+class NoPhotoAccessError(DomainError):
     pass
 
 
@@ -31,4 +43,16 @@ class StorageObjectMissingError(DomainError):
 
 
 class InvalidUploadError(DomainError):
+    pass
+
+
+class InvalidCoverPhotoError(DomainError):
+    pass
+
+
+class InvalidSelfieError(DomainError):
+    pass
+
+
+class SelfieTooLargeError(DomainError):
     pass

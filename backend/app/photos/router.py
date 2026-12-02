@@ -1,30 +1,79 @@
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Annotated
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, HTTPException, status
+
 from app.auth.dependencies import get_current_user
-from app.core.database import get_db
+from app.photos.schemas import (
+    PhotoPresignRequest,
+    PhotoPresignResponse,
+    PhotoResponse,
+    PhotoUrlResponse,
+)
 from app.users.models import User
 
-router = APIRouter(
-    prefix="/photos",
-    tags=["Photos"],
+router = APIRouter(tags=["Photos"])
+
+
+@router.post(
+    "/events/{event_id}/photos/presign",
+    response_model=PhotoPresignResponse,
+    status_code=status.HTTP_201_CREATED,
 )
-
-
-@router.get("/{photo_id}")
-async def show_photo(
-    photo_id: UUID,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+async def presign_photo_upload(
+    event_id: UUID,
+    presign_data: PhotoPresignRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
-    pass
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="Not implemented yet",
+    )
 
 
-@router.delete("/{photo_id}")
+@router.post(
+    "/events/{event_id}/photos/{photo_id}/confirm",
+    response_model=PhotoResponse,
+)
+async def confirm_photo_upload(
+    event_id: UUID,
+    photo_id: UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="Not implemented yet",
+    )
+
+
+@router.get("/events/{event_id}/photos", response_model=list[PhotoResponse])
+async def list_event_photos(
+    event_id: UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="Not implemented yet",
+    )
+
+
+@router.get("/photos/{photo_id}", response_model=PhotoUrlResponse)
+async def get_photo_url(
+    photo_id: UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="Not implemented yet",
+    )
+
+
+@router.delete("/photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_photo(
     photo_id: UUID,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
-    pass
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="Not implemented yet",
+    )

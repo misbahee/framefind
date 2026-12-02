@@ -1,16 +1,17 @@
 import uuid
 from datetime import datetime, timezone
 
+from app.core.base import Base
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from app.core.base import Base
 
 
 class Photo(Base):
     __tablename__ = "photos"
+
+    __table_args__ = (Index("ix_photos_event_status", "event_id", "processing_status"),)
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -20,12 +21,13 @@ class Photo(Base):
 
     event_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("events.id"),
+        ForeignKey("events.id", ondelete="CASCADE"),
         nullable=False,
     )
 
-    drive_file_id: Mapped[str] = mapped_column(
-        String(255),
+    object_key: Mapped[str] = mapped_column(
+        String(512),
+        unique=True,
         nullable=False,
     )
 
@@ -39,10 +41,15 @@ class Photo(Base):
         nullable=False,
     )
 
+    file_size: Mapped[int] = mapped_column(
+        BigInteger,
+        nullable=False,
+    )
+
     processing_status: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
-        default="PENDING",
+        default="UPLOADING",
     )
 
     created_at: Mapped[datetime] = mapped_column(
@@ -60,10 +67,13 @@ class Photo(Base):
 
     event: Mapped["Event"] = relationship(
         back_populates="photos",
+        foreign_keys=[event_id],
     )
 
     face_embeddings: Mapped[list["FaceEmbedding"]] = relationship(
         back_populates="photo",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
 
 
@@ -78,7 +88,8 @@ class FaceEmbedding(Base):
 
     photo_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("photos.id"),
+        ForeignKey("photos.id", ondelete="CASCADE"),
+        index=True,
         nullable=False,
     )
 
