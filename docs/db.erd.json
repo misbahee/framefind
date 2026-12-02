@@ -1,0 +1,597 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dineug/erd-editor/main/json-schema/schema.json",
+  "version": "3.0.0",
+  "settings": {
+    "originX": 0,
+    "originY": 0,
+    "zoomLevel": 1,
+    "show": 431,
+    "database": 4,
+    "databaseName": "framefind",
+    "canvasType": "ERD",
+    "language": 1,
+    "tableNameCase": 4,
+    "columnNameCase": 2,
+    "bracketType": 1,
+    "relationshipDataTypeSync": true,
+    "columnOrder": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64
+    ],
+    "maxWidthComment": -1,
+    "lockSettings": 63
+  },
+  "doc": {
+    "tableIds": [
+      "2d179656-d458-4698-981b-6ebc028ffa75",
+      "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+      "a05800e4-0655-4928-9ad8-49faead76936",
+      "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+      "9066c758-4bb3-43d9-9a97-9d2b42ca3620"
+    ],
+    "relationshipIds": [
+      "f079d418-25b6-43fe-a9ca-76fc66f87dc7",
+      "3db3bd72-d5ab-4bae-b20b-f1739788765b",
+      "0741dfcf-2e4f-4118-8937-733269ba14de",
+      "779ae8e6-5fc8-40dd-9b55-5308f1f57361",
+      "011d8578-7a5c-4890-adaa-0b94e78543fc",
+      "5866fc0e-00cf-42ca-b4da-6f773404fb94"
+    ],
+    "indexIds": [
+      "a7223b67-7eaa-4619-8f16-20daebe3f5b6",
+      "905e4a28-8850-4ebc-b204-639ae37eaf0c",
+      "d0562af6-48b0-4034-aa59-c6656fe3f04e",
+      "9828685c-46fa-4c43-b895-9e10dd339eb5",
+      "17d2c595-7c74-4abd-aec1-2c283c192fde"
+    ]
+  },
+  "collections": {
+    "tableEntities": {
+      "2166fa89-7a9c-4485-b9d9-5cbbe277db3f": {
+        "id": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+        "name": "photos",
+        "comment": "Event photos stored in RustFS/S3",
+        "columnIds": [
+          "651f690a-46ad-46bf-9717-95e3fa817e6b",
+          "fa9613ee-1ae0-488b-ba3e-23dd7105edd6",
+          "7feca6a2-5486-4adb-b141-b1ead41b3517",
+          "0cdbcf6f-afb5-41b5-b6f7-5a6dedecec25",
+          "ce42761e-9278-4ea0-ae60-8cd8c4d0c7d7",
+          "be34ab85-f265-483b-92cd-c1a4f44dbe13",
+          "305c3a45-071b-4e93-9d1b-dd390140c3ed",
+          "feb87670-5bd6-4aa9-aff4-9220c35157be",
+          "b9beb8d8-478c-4dfe-ad48-93e403d85d07"
+        ],
+        "ui": {
+          "x": 1299.5465,
+          "y": 82.7276,
+          "color": "#2E5638"
+        }
+      },
+      "2d179656-d458-4698-981b-6ebc028ffa75": {
+        "id": "2d179656-d458-4698-981b-6ebc028ffa75",
+        "name": "users",
+        "comment": "Authenticated FrameFind users (minimal identity)",
+        "columnIds": [
+          "9ebe4516-269a-413d-af76-473b4051b797",
+          "6e3c4bee-0b81-481d-bb0b-f9c8eaf26208",
+          "56e35acf-bf4e-4d98-a858-10c9a70b019b"
+        ],
+        "ui": {
+          "x": -178.4635,
+          "y": 195.3852,
+          "color": "#4A3728"
+        }
+      },
+      "9066c758-4bb3-43d9-9a97-9d2b42ca3620": {
+        "id": "9066c758-4bb3-43d9-9a97-9d2b42ca3620",
+        "name": "face_embeddings",
+        "comment": "512-dim pgvector face embeddings",
+        "columnIds": [
+          "e6efe556-2524-47c0-9559-5e13f5b9c7d1",
+          "160065fe-9657-4ad2-8707-61bee87709a8",
+          "f12493c9-e198-45be-975c-5811c3555602",
+          "265fc5fc-e952-46bd-9d48-ec3d76fe30a7"
+        ],
+        "ui": {
+          "x": 1396.0563,
+          "y": 503.8905,
+          "color": "#5B3A70"
+        }
+      },
+      "a05800e4-0655-4928-9ad8-49faead76936": {
+        "id": "a05800e4-0655-4928-9ad8-49faead76936",
+        "name": "event_memberships",
+        "comment": "Participants joined to an Event",
+        "columnIds": [
+          "bffc342b-5092-4ec3-b104-fb44a53f0085",
+          "49cf6098-1dcf-4c88-ab35-72d4be8af0dc",
+          "20f57ed8-23cc-47cb-8308-f0fe4412c3d0",
+          "6cfc0ccc-075f-419d-91f3-1a83d1dbd435"
+        ],
+        "ui": {
+          "x": 594.7728,
+          "y": 506.8183,
+          "color": "#8C6239"
+        }
+      },
+      "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8": {
+        "id": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "events",
+        "comment": "Events created by Organizers",
+        "columnIds": [
+          "b6f28c05-47aa-41e3-8e0d-8e31fdf7878d",
+          "a363d2e3-842b-488c-8fff-f13a72f74588",
+          "772a9ec0-03c5-46e7-9828-177f7bd4813c",
+          "79111335-0903-45c0-9032-734bf0221b4b",
+          "d043246e-342f-4725-9de3-432d6d0ea1a2",
+          "f833caf3-0884-4970-9cdf-0e7ae71575ff",
+          "4055a5ec-78e1-46a0-bd19-8c28b2990ff3",
+          "1d802799-6129-4dad-a4c6-e8d4a4f8703f",
+          "d7b36248-e4d4-48b3-b6d1-7030f062a4e9",
+          "d274e584-455a-4b5e-a24c-401c5cc6d329",
+          "e7afef9c-2cf1-4383-a172-cec644bcd94b"
+        ],
+        "ui": {
+          "x": 580,
+          "y": 60,
+          "color": "#2B5E7D"
+        }
+      }
+    },
+    "tableColumnEntities": {
+      "0cdbcf6f-afb5-41b5-b6f7-5a6dedecec25": {
+        "id": "0cdbcf6f-afb5-41b5-b6f7-5a6dedecec25",
+        "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+        "name": "filename",
+        "dataType": "varchar(255)",
+        "options": 8
+      },
+      "305c3a45-071b-4e93-9d1b-dd390140c3ed": {
+        "id": "305c3a45-071b-4e93-9d1b-dd390140c3ed",
+        "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+        "name": "processing_status",
+        "comment": "UPLOADING | PENDING | PROCESSING | COMPLETED | FAILED",
+        "dataType": "varchar(20)",
+        "default": "UPLOADING",
+        "options": 8
+      },
+      "651f690a-46ad-46bf-9717-95e3fa817e6b": {
+        "id": "651f690a-46ad-46bf-9717-95e3fa817e6b",
+        "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+        "name": "id",
+        "comment": "Primary key",
+        "dataType": "uuid",
+        "options": 10
+      },
+      "7feca6a2-5486-4adb-b141-b1ead41b3517": {
+        "id": "7feca6a2-5486-4adb-b141-b1ead41b3517",
+        "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+        "name": "object_key",
+        "comment": "events/{event_id}/photos/{photo_id}/{filename}",
+        "dataType": "varchar(512)",
+        "options": 12
+      },
+      "b9beb8d8-478c-4dfe-ad48-93e403d85d07": {
+        "id": "b9beb8d8-478c-4dfe-ad48-93e403d85d07",
+        "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+        "name": "updated_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "be34ab85-f265-483b-92cd-c1a4f44dbe13": {
+        "id": "be34ab85-f265-483b-92cd-c1a4f44dbe13",
+        "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+        "name": "file_size",
+        "comment": "Validated at presign (NOT NULL)",
+        "dataType": "bigint",
+        "options": 8
+      },
+      "ce42761e-9278-4ea0-ae60-8cd8c4d0c7d7": {
+        "id": "ce42761e-9278-4ea0-ae60-8cd8c4d0c7d7",
+        "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+        "name": "mime_type",
+        "dataType": "varchar(100)",
+        "options": 8
+      },
+      "fa9613ee-1ae0-488b-ba3e-23dd7105edd6": {
+        "id": "fa9613ee-1ae0-488b-ba3e-23dd7105edd6",
+        "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+        "name": "event_id",
+        "comment": "FK -> events.id (ON DELETE CASCADE)",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "feb87670-5bd6-4aa9-aff4-9220c35157be": {
+        "id": "feb87670-5bd6-4aa9-aff4-9220c35157be",
+        "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+        "name": "created_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "56e35acf-bf4e-4d98-a858-10c9a70b019b": {
+        "id": "56e35acf-bf4e-4d98-a858-10c9a70b019b",
+        "tableId": "2d179656-d458-4698-981b-6ebc028ffa75",
+        "name": "created_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "6e3c4bee-0b81-481d-bb0b-f9c8eaf26208": {
+        "id": "6e3c4bee-0b81-481d-bb0b-f9c8eaf26208",
+        "tableId": "2d179656-d458-4698-981b-6ebc028ffa75",
+        "name": "external_auth_id",
+        "comment": "External auth subject ID (Clerk sub)",
+        "dataType": "varchar(255)",
+        "options": 12
+      },
+      "9ebe4516-269a-413d-af76-473b4051b797": {
+        "id": "9ebe4516-269a-413d-af76-473b4051b797",
+        "tableId": "2d179656-d458-4698-981b-6ebc028ffa75",
+        "name": "id",
+        "comment": "Primary key",
+        "dataType": "uuid",
+        "options": 10
+      },
+      "160065fe-9657-4ad2-8707-61bee87709a8": {
+        "id": "160065fe-9657-4ad2-8707-61bee87709a8",
+        "tableId": "9066c758-4bb3-43d9-9a97-9d2b42ca3620",
+        "name": "photo_id",
+        "comment": "FK -> photos.id (ON DELETE CASCADE)",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "265fc5fc-e952-46bd-9d48-ec3d76fe30a7": {
+        "id": "265fc5fc-e952-46bd-9d48-ec3d76fe30a7",
+        "tableId": "9066c758-4bb3-43d9-9a97-9d2b42ca3620",
+        "name": "created_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "e6efe556-2524-47c0-9559-5e13f5b9c7d1": {
+        "id": "e6efe556-2524-47c0-9559-5e13f5b9c7d1",
+        "tableId": "9066c758-4bb3-43d9-9a97-9d2b42ca3620",
+        "name": "id",
+        "comment": "Primary key",
+        "dataType": "uuid",
+        "options": 10
+      },
+      "f12493c9-e198-45be-975c-5811c3555602": {
+        "id": "f12493c9-e198-45be-975c-5811c3555602",
+        "tableId": "9066c758-4bb3-43d9-9a97-9d2b42ca3620",
+        "name": "embedding",
+        "comment": "ArcFace 512-d (HNSW cosine index)",
+        "dataType": "vector(512)",
+        "options": 8
+      },
+      "20f57ed8-23cc-47cb-8308-f0fe4412c3d0": {
+        "id": "20f57ed8-23cc-47cb-8308-f0fe4412c3d0",
+        "tableId": "a05800e4-0655-4928-9ad8-49faead76936",
+        "name": "user_id",
+        "comment": "FK -> users.id (ON DELETE CASCADE)",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "49cf6098-1dcf-4c88-ab35-72d4be8af0dc": {
+        "id": "49cf6098-1dcf-4c88-ab35-72d4be8af0dc",
+        "tableId": "a05800e4-0655-4928-9ad8-49faead76936",
+        "name": "event_id",
+        "comment": "FK -> events.id (ON DELETE CASCADE)",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "6cfc0ccc-075f-419d-91f3-1a83d1dbd435": {
+        "id": "6cfc0ccc-075f-419d-91f3-1a83d1dbd435",
+        "tableId": "a05800e4-0655-4928-9ad8-49faead76936",
+        "name": "joined_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "bffc342b-5092-4ec3-b104-fb44a53f0085": {
+        "id": "bffc342b-5092-4ec3-b104-fb44a53f0085",
+        "tableId": "a05800e4-0655-4928-9ad8-49faead76936",
+        "name": "id",
+        "comment": "Primary key",
+        "dataType": "uuid",
+        "options": 10
+      },
+      "1d802799-6129-4dad-a4c6-e8d4a4f8703f": {
+        "id": "1d802799-6129-4dad-a4c6-e8d4a4f8703f",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "invitation_token",
+        "comment": "Shareable join token",
+        "dataType": "varchar(255)",
+        "options": 12
+      },
+      "4055a5ec-78e1-46a0-bd19-8c28b2990ff3": {
+        "id": "4055a5ec-78e1-46a0-bd19-8c28b2990ff3",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "description",
+        "dataType": "text",
+        "options": 0
+      },
+      "772a9ec0-03c5-46e7-9828-177f7bd4813c": {
+        "id": "772a9ec0-03c5-46e7-9828-177f7bd4813c",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "cover_photo_id",
+        "comment": "FK -> photos.id (ON DELETE SET NULL)",
+        "dataType": "uuid",
+        "options": 0
+      },
+      "79111335-0903-45c0-9032-734bf0221b4b": {
+        "id": "79111335-0903-45c0-9032-734bf0221b4b",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "name",
+        "dataType": "varchar(255)",
+        "options": 8
+      },
+      "a363d2e3-842b-488c-8fff-f13a72f74588": {
+        "id": "a363d2e3-842b-488c-8fff-f13a72f74588",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "owner_id",
+        "comment": "FK -> users.id (Organizer)",
+        "dataType": "uuid",
+        "options": 8
+      },
+      "b6f28c05-47aa-41e3-8e0d-8e31fdf7878d": {
+        "id": "b6f28c05-47aa-41e3-8e0d-8e31fdf7878d",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "id",
+        "comment": "Primary key",
+        "dataType": "uuid",
+        "options": 10
+      },
+      "d043246e-342f-4725-9de3-432d6d0ea1a2": {
+        "id": "d043246e-342f-4725-9de3-432d6d0ea1a2",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "date",
+        "dataType": "date",
+        "options": 8
+      },
+      "d274e584-455a-4b5e-a24c-401c5cc6d329": {
+        "id": "d274e584-455a-4b5e-a24c-401c5cc6d329",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "created_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "d7b36248-e4d4-48b3-b6d1-7030f062a4e9": {
+        "id": "d7b36248-e4d4-48b3-b6d1-7030f062a4e9",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "status",
+        "comment": "CREATED | PROCESSING | READY",
+        "dataType": "varchar(20)",
+        "default": "CREATED",
+        "options": 8
+      },
+      "e7afef9c-2cf1-4383-a172-cec644bcd94b": {
+        "id": "e7afef9c-2cf1-4383-a172-cec644bcd94b",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "updated_at",
+        "dataType": "timestamptz",
+        "default": "now()",
+        "options": 8
+      },
+      "f833caf3-0884-4970-9cdf-0e7ae71575ff": {
+        "id": "f833caf3-0884-4970-9cdf-0e7ae71575ff",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "name": "location",
+        "dataType": "varchar(255)",
+        "options": 0
+      }
+    },
+    "relationshipEntities": {
+      "011d8578-7a5c-4890-adaa-0b94e78543fc": {
+        "id": "011d8578-7a5c-4890-adaa-0b94e78543fc",
+        "relationshipType": 4,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+          "columnIds": [
+            "651f690a-46ad-46bf-9717-95e3fa817e6b"
+          ]
+        },
+        "end": {
+          "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+          "columnIds": [
+            "772a9ec0-03c5-46e7-9828-177f7bd4813c"
+          ]
+        }
+      },
+      "0741dfcf-2e4f-4118-8937-733269ba14de": {
+        "id": "0741dfcf-2e4f-4118-8937-733269ba14de",
+        "relationshipType": 16,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+          "columnIds": [
+            "b6f28c05-47aa-41e3-8e0d-8e31fdf7878d"
+          ]
+        },
+        "end": {
+          "tableId": "a05800e4-0655-4928-9ad8-49faead76936",
+          "columnIds": [
+            "49cf6098-1dcf-4c88-ab35-72d4be8af0dc"
+          ]
+        }
+      },
+      "3db3bd72-d5ab-4bae-b20b-f1739788765b": {
+        "id": "3db3bd72-d5ab-4bae-b20b-f1739788765b",
+        "relationshipType": 16,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "2d179656-d458-4698-981b-6ebc028ffa75",
+          "columnIds": [
+            "9ebe4516-269a-413d-af76-473b4051b797"
+          ]
+        },
+        "end": {
+          "tableId": "a05800e4-0655-4928-9ad8-49faead76936",
+          "columnIds": [
+            "20f57ed8-23cc-47cb-8308-f0fe4412c3d0"
+          ]
+        }
+      },
+      "5866fc0e-00cf-42ca-b4da-6f773404fb94": {
+        "id": "5866fc0e-00cf-42ca-b4da-6f773404fb94",
+        "relationshipType": 16,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+          "columnIds": [
+            "651f690a-46ad-46bf-9717-95e3fa817e6b"
+          ]
+        },
+        "end": {
+          "tableId": "9066c758-4bb3-43d9-9a97-9d2b42ca3620",
+          "columnIds": [
+            "160065fe-9657-4ad2-8707-61bee87709a8"
+          ]
+        }
+      },
+      "779ae8e6-5fc8-40dd-9b55-5308f1f57361": {
+        "id": "779ae8e6-5fc8-40dd-9b55-5308f1f57361",
+        "relationshipType": 16,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+          "columnIds": [
+            "b6f28c05-47aa-41e3-8e0d-8e31fdf7878d"
+          ]
+        },
+        "end": {
+          "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+          "columnIds": [
+            "fa9613ee-1ae0-488b-ba3e-23dd7105edd6"
+          ]
+        }
+      },
+      "f079d418-25b6-43fe-a9ca-76fc66f87dc7": {
+        "id": "f079d418-25b6-43fe-a9ca-76fc66f87dc7",
+        "relationshipType": 16,
+        "onDelete": 1,
+        "onUpdate": 1,
+        "start": {
+          "tableId": "2d179656-d458-4698-981b-6ebc028ffa75",
+          "columnIds": [
+            "9ebe4516-269a-413d-af76-473b4051b797"
+          ]
+        },
+        "end": {
+          "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+          "columnIds": [
+            "a363d2e3-842b-488c-8fff-f13a72f74588"
+          ]
+        }
+      }
+    },
+    "indexEntities": {
+      "17d2c595-7c74-4abd-aec1-2c283c192fde": {
+        "id": "17d2c595-7c74-4abd-aec1-2c283c192fde",
+        "name": "ix_face_embeddings_photo_id",
+        "tableId": "9066c758-4bb3-43d9-9a97-9d2b42ca3620",
+        "indexColumnIds": [
+          "458c7af5-da63-4856-87ba-6885e1047ee4"
+        ],
+        "unique": false
+      },
+      "905e4a28-8850-4ebc-b204-639ae37eaf0c": {
+        "id": "905e4a28-8850-4ebc-b204-639ae37eaf0c",
+        "name": "uq_event_membership",
+        "tableId": "a05800e4-0655-4928-9ad8-49faead76936",
+        "indexColumnIds": [
+          "c1c308c3-38e8-4a88-b67e-df2f92bd1056",
+          "34058008-dc6a-4fed-b38f-b7e43fa44e95"
+        ],
+        "unique": true
+      },
+      "9828685c-46fa-4c43-b895-9e10dd339eb5": {
+        "id": "9828685c-46fa-4c43-b895-9e10dd339eb5",
+        "name": "ix_photos_event_status",
+        "tableId": "2166fa89-7a9c-4485-b9d9-5cbbe277db3f",
+        "indexColumnIds": [
+          "c70289ef-0694-4318-9044-6f3599402719",
+          "7ac50cf8-413f-45b1-93c2-ca4abd911292"
+        ],
+        "unique": false
+      },
+      "a7223b67-7eaa-4619-8f16-20daebe3f5b6": {
+        "id": "a7223b67-7eaa-4619-8f16-20daebe3f5b6",
+        "name": "ix_events_owner_id",
+        "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
+        "indexColumnIds": [
+          "336f6038-0c3e-4711-89cf-010a9e6ceefc"
+        ],
+        "unique": false
+      },
+      "d0562af6-48b0-4034-aa59-c6656fe3f04e": {
+        "id": "d0562af6-48b0-4034-aa59-c6656fe3f04e",
+        "name": "ix_event_memberships_user_id",
+        "tableId": "a05800e4-0655-4928-9ad8-49faead76936",
+        "indexColumnIds": [
+          "aaa09020-d47c-4e97-a7fe-a47f9d4ba06f"
+        ],
+        "unique": false
+      }
+    },
+    "indexColumnEntities": {
+      "458c7af5-da63-4856-87ba-6885e1047ee4": {
+        "id": "458c7af5-da63-4856-87ba-6885e1047ee4",
+        "indexId": "17d2c595-7c74-4abd-aec1-2c283c192fde",
+        "columnId": "160065fe-9657-4ad2-8707-61bee87709a8",
+        "orderType": 1
+      },
+      "34058008-dc6a-4fed-b38f-b7e43fa44e95": {
+        "id": "34058008-dc6a-4fed-b38f-b7e43fa44e95",
+        "indexId": "905e4a28-8850-4ebc-b204-639ae37eaf0c",
+        "columnId": "20f57ed8-23cc-47cb-8308-f0fe4412c3d0",
+        "orderType": 1
+      },
+      "c1c308c3-38e8-4a88-b67e-df2f92bd1056": {
+        "id": "c1c308c3-38e8-4a88-b67e-df2f92bd1056",
+        "indexId": "905e4a28-8850-4ebc-b204-639ae37eaf0c",
+        "columnId": "49cf6098-1dcf-4c88-ab35-72d4be8af0dc",
+        "orderType": 1
+      },
+      "7ac50cf8-413f-45b1-93c2-ca4abd911292": {
+        "id": "7ac50cf8-413f-45b1-93c2-ca4abd911292",
+        "indexId": "9828685c-46fa-4c43-b895-9e10dd339eb5",
+        "columnId": "305c3a45-071b-4e93-9d1b-dd390140c3ed",
+        "orderType": 1
+      },
+      "c70289ef-0694-4318-9044-6f3599402719": {
+        "id": "c70289ef-0694-4318-9044-6f3599402719",
+        "indexId": "9828685c-46fa-4c43-b895-9e10dd339eb5",
+        "columnId": "fa9613ee-1ae0-488b-ba3e-23dd7105edd6",
+        "orderType": 1
+      },
+      "336f6038-0c3e-4711-89cf-010a9e6ceefc": {
+        "id": "336f6038-0c3e-4711-89cf-010a9e6ceefc",
+        "indexId": "a7223b67-7eaa-4619-8f16-20daebe3f5b6",
+        "columnId": "a363d2e3-842b-488c-8fff-f13a72f74588",
+        "orderType": 1
+      },
+      "aaa09020-d47c-4e97-a7fe-a47f9d4ba06f": {
+        "id": "aaa09020-d47c-4e97-a7fe-a47f9d4ba06f",
+        "indexId": "d0562af6-48b0-4034-aa59-c6656fe3f04e",
+        "columnId": "20f57ed8-23cc-47cb-8308-f0fe4412c3d0",
+        "orderType": 1
+      }
+    }
+  }
+}

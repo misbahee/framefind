@@ -127,6 +127,8 @@ Google Drive remains the original photograph storage system.
 
 ## 3. High-Level Architecture Diagram
 
+> An interactive visual architecture diagram is available at [`docs/diagram.excalidraw`](diagram.excalidraw). Open it in VS Code or any Excalidraw editor for an end-to-end component breakdown.
+
 ```mermaid
 flowchart TB
     USER[Organizer / Participant]

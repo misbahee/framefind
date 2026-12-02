@@ -1,3 +1,10 @@
 FrameFind_PRD.md
 .env
 *.rdb
+lessons/
+reference/
+learning-records/
+.pytest_cache/
+assets/
+MISSION.md
+RESOURCES.md

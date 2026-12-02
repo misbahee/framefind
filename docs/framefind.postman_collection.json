@@ -1,0 +1,259 @@
+{
+  "info": {
+    "name": "FrameFind API (v1)",
+    "description": "Postman Collection for FrameFind v1 API (Clerk Bearer JWT + S3/RustFS Presigned URLs)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{clerk_jwt}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000/api/v1" },
+    { "key": "clerk_jwt", "value": "paste-your-clerk-jwt-here" },
+    { "key": "event_id", "value": "00000000-0000-0000-0000-000000000000" },
+    { "key": "photo_id", "value": "00000000-0000-0000-0000-000000000000" },
+    { "key": "invitation_token", "value": "paste-invitation-token-here" },
+    { "key": "presigned_upload_url", "value": "http://localhost:9000/framefind-photos/..." }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get Current User (Lazy/JIT Sync)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "me"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "item": [
+        {
+          "name": "Create Event",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Convocation 2026\",\n  \"date\": \"2026-11-28\",\n  \"location\": \"Main Auditorium\",\n  \"description\": \"Optional description\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events",
+              "host": ["{{base_url}}"],
+              "path": ["events"]
+            }
+          }
+        },
+        {
+          "name": "List My & Joined Events",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/events",
+              "host": ["{{base_url}}"],
+              "path": ["events"]
+            }
+          }
+        },
+        {
+          "name": "Get Event Details",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Event",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Join Event",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invitation_token\": \"{{invitation_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/join",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "join"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invitations",
+      "item": [
+        {
+          "name": "Preview Invitation",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/invitations/{{invitation_token}}",
+              "host": ["{{base_url}}"],
+              "path": ["invitations", "{{invitation_token}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Event Invitation Link (Organizer)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/invitation",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "invitation"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Photos & Presigned Storage",
+      "item": [
+        {
+          "name": "1. Presign Photo Upload",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filename\": \"IMG_001.jpg\",\n  \"content_type\": \"image/jpeg\",\n  \"file_size\": 2450120\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/photos/presign",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "photos", "presign"]
+            }
+          }
+        },
+        {
+          "name": "2. Upload Binary Directly to RustFS/S3",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "image/jpeg" }],
+            "body": {
+              "mode": "file",
+              "file": { "src": "" }
+            },
+            "url": {
+              "raw": "{{presigned_upload_url}}",
+              "host": ["{{presigned_upload_url}}"]
+            }
+          }
+        },
+        {
+          "name": "3. Confirm Photo Upload",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/photos/{{photo_id}}/confirm",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "photos", "{{photo_id}}", "confirm"]
+            }
+          }
+        },
+        {
+          "name": "List Event Photos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/photos",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "photos"]
+            }
+          }
+        },
+        {
+          "name": "Get Photo Presigned View URL",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/photos/{{photo_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["photos", "{{photo_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Photo",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/photos/{{photo_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["photos", "{{photo_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scanning & Search",
+      "item": [
+        {
+          "name": "Start Scanning Event Photos",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/scan?retry_failed=false",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "scan"],
+              "query": [{ "key": "retry_failed", "value": "false" }]
+            }
+          }
+        },
+        {
+          "name": "Search Event Photos by Selfie",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/search",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "search"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
