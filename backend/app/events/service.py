@@ -1,10 +1,17 @@
 import secrets
 from uuid import UUID
 
-from app.core.exceptions import EventNotFoundError, InvalidInvitationError
+from app.core.exceptions import (
+    EventNotFoundError,
+    InvalidInvitationError,
+    NotEventOrganizerError,
+)
 from app.events.models import Event, EventStatus
 from app.events.repository import EventRepository
 from app.events.schemas import EventCreateRequest, EventJoinResponse, EventResponse
+from app.photos.models import PhotoStatus
+from app.photos.schemas import ScanResponse
+from app.photos.tasks import process_photo
 
 
 class EventService:
@@ -84,3 +91,31 @@ class EventService:
         await self.repo.create_membership(event.id, user_id)
 
         return EventJoinResponse(message="Successfully joined event", event_id=event.id)
+
+    async def scan_event_photos(
+        self,
+        event_id: UUID,
+        organizer_id: UUID,
+        retry_failed: bool = False,
+    ) -> ScanResponse:
+        """Claim PENDING (and optionally FAILED) Photos and enqueue worker tasks."""
+        event = await self.repo.get_by_id(event_id)
+        if event is None:
+            raise EventNotFoundError("Event not found")
+        if event.organizer_id != organizer_id:
+            raise NotEventOrganizerError("Only the event organizer can scan photos")
+
+        target_statuses: tuple[PhotoStatus, ...] = (
+            (PhotoStatus.PENDING, PhotoStatus.FAILED)
+            if retry_failed
+            else (PhotoStatus.PENDING,)
+        )
+        claimed_ids = await self.repo.claim_photos_for_scan(event, target_statuses)
+        for photo_id in claimed_ids:
+            process_photo.delay(str(photo_id))
+
+        return ScanResponse(
+            event_id=event_id,
+            queued_count=len(claimed_ids),
+            event_status=event.status,
+        )

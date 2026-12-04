@@ -1,10 +1,11 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
-from app.events.models import Event
-from app.photos.models import Photo, PhotoStatus
+from app.events.models import Event, EventStatus
+from app.photos.models import FaceEmbedding, Photo, PhotoStatus
 
 
 class PhotoRepository:
@@ -56,3 +57,46 @@ class PhotoRepository:
         await self.db.commit()
         await self.db.refresh(photo)
         return photo
+
+
+class PhotoWorkerRepository:
+    """Synchronous data-access layer for Celery Photo processing tasks."""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+
+    def get_processing_target(self, photo_id: UUID) -> tuple[str, str] | None:
+        """Return (object_key, filename) if the Photo is currently in PROCESSING state."""
+        photo = self.db.get(Photo, photo_id)
+        if photo is None or photo.processing_status != PhotoStatus.PROCESSING:
+            return None
+        return photo.object_key, photo.filename
+
+    def complete_with_embeddings(
+        self,
+        photo_id: UUID,
+        embeddings: list[list[float]],
+    ) -> None:
+        """Replace FaceEmbeddings, mark Photo COMPLETED, and transition Event to READY."""
+        photo = self.db.get(Photo, photo_id)
+        if photo is None or photo.processing_status != PhotoStatus.PROCESSING:
+            return
+
+        self.db.execute(delete(FaceEmbedding).where(FaceEmbedding.photo_id == photo_id))
+        self.db.add_all(
+            [
+                FaceEmbedding(photo_id=photo_id, embedding=embedding)
+                for embedding in embeddings
+            ]
+        )
+        photo.processing_status = PhotoStatus.COMPLETED
+        if photo.event.status == EventStatus.PROCESSING:
+            photo.event.status = EventStatus.READY
+        self.db.commit()
+
+    def mark_failed(self, photo_id: UUID) -> None:
+        """Mark a Photo as FAILED after retries are exhausted."""
+        photo = self.db.get(Photo, photo_id)
+        if photo is not None:
+            photo.processing_status = PhotoStatus.FAILED
+            self.db.commit()

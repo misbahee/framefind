@@ -8,7 +8,7 @@ from app.photos.processing import mark_photo_failed, process_single_photo
     name="app.tasks.photo_tasks.process_photo",
 )
 def process_photo(self, photo_id: str):
-
+    """Celery task wrapper that processes a single Photo with retries."""
     try:
         process_single_photo(photo_id)
 
@@ -17,6 +17,6 @@ def process_photo(self, photo_id: str):
             raise self.retry(
                 exc=exc,
                 countdown=30 if self.request.retries == 0 else 120,
-            )
+            ) from exc
 
         mark_photo_failed(photo_id)

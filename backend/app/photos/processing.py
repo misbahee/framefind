@@ -1,102 +1,43 @@
-from types import SimpleNamespace
 from uuid import UUID
 
 import cv2
-from sqlalchemy import delete
 
 from app.core.database_sync import SessionLocal
 from app.photos.face_recognition import FaceRecognitionService
 from app.photos.image_decoder import decode_image
-from app.photos.models import FaceEmbedding, Photo
-from app.storage.google_drive import google_drive_service
+from app.photos.repository import PhotoWorkerRepository
+from app.storage.s3 import S3Storage
 
 face_recognition = FaceRecognitionService()
 
 
-def process_single_photo(photo_id: str):
+def process_single_photo(photo_id: str) -> None:
+    """Download a Photo from S3/RustFS, extract face embeddings, and transition Event to READY."""
     photo_uuid = UUID(photo_id)
 
-    # Phase 1: Retrieve the required data
     with SessionLocal() as db:
-        photo = db.get(Photo, photo_uuid)
-
-        if photo is None:
-            print(f"Photo not found: {photo_id}")
+        target = PhotoWorkerRepository(db).get_processing_target(photo_uuid)
+        if target is None:
             return
+        object_key, filename = target
 
-        if photo.processing_status != "PROCESSING":
-            print(f"Skipping photo: {photo_id}")
-            return
-
-        user = photo.event.organizer
-
-        if not user.refresh_token:
-            raise ValueError(f"Google refresh token missing for user {user.id}")
-
-        # Copy the required values before closing the session.
-        drive_user = SimpleNamespace(
-            access_token=user.access_token,
-            refresh_token=user.refresh_token,
-        )
-
-        drive_file_id = photo.drive_file_id
-        filename = photo.filename
-
-    # Phase 2: Download and process outside the DB session
-    image_bytes = google_drive_service.download_photo(
-        user=drive_user,
-        drive_file_id=drive_file_id,
-    )
-
+    image_bytes = S3Storage().download_bytes(object_key)
     if not image_bytes:
         raise ValueError("Downloaded image is empty")
 
     image = decode_image(image_bytes)
-
     if image is None:
         raise ValueError(f"Could not decode image: {filename}")
 
     image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
-
     embeddings = face_recognition.extract_embeddings(image)
 
-    print(f"Detected {len(embeddings)} faces in {filename}")
-
-    # Phase 3: Persist embeddings and update status atomically
     with SessionLocal() as db:
-        photo = db.get(Photo, photo_uuid)
-
-        if photo is None:
-            print(f"Photo was deleted during processing: {photo_id}")
-            return
-
-        if photo.processing_status != "PROCESSING":
-            print(f"Photo is no longer being processed: {photo_id}")
-            return
-
-        # Replace any previous embeddings for this photo.
-        db.execute(delete(FaceEmbedding).where(FaceEmbedding.photo_id == photo_uuid))
-
-        db.add_all(
-            [
-                FaceEmbedding(
-                    photo_id=photo_uuid,
-                    embedding=embedding,
-                )
-                for embedding in embeddings
-            ]
-        )
-
-        photo.processing_status = "COMPLETED"
-
-        db.commit()
+        PhotoWorkerRepository(db).complete_with_embeddings(photo_uuid, embeddings)
 
 
-def mark_photo_failed(photo_id: UUID):
+def mark_photo_failed(photo_id: UUID | str) -> None:
+    """Mark a Photo as FAILED after worker retries are exhausted."""
+    photo_uuid = UUID(str(photo_id))
     with SessionLocal() as db:
-        photo = db.get(Photo, photo_id)
-
-        if photo:
-            photo.processing_status = "FAILED"
-
-            db.commit()
+        PhotoWorkerRepository(db).mark_failed(photo_uuid)

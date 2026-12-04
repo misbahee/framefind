@@ -1,10 +1,11 @@
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.events.models import Event, EventMembership, EventStatus
 from app.events.schemas import EventCreateRequest
+from app.photos.models import Photo, PhotoStatus
 
 
 class EventRepository:
@@ -52,6 +53,36 @@ class EventRepository:
         await self.db.refresh(membership)
 
         return membership
+
+    async def claim_photos_for_scan(
+        self,
+        event: Event,
+        statuses: tuple[PhotoStatus, ...],
+    ) -> list[UUID]:
+        """Atomically claim scan-eligible Photos, mark PROCESSING, and update Event status."""
+        statement = (
+            select(Photo.id)
+            .where(
+                Photo.event_id == event.id,
+                Photo.processing_status.in_(statuses),
+            )
+            .with_for_update(skip_locked=True)
+        )
+        claimed_ids = list((await self.db.scalars(statement)).all())
+        if not claimed_ids:
+            return []
+
+        await self.db.execute(
+            update(Photo)
+            .where(Photo.id.in_(claimed_ids))
+            .values(processing_status=PhotoStatus.PROCESSING)
+        )
+        if event.status == EventStatus.CREATED:
+            event.status = EventStatus.PROCESSING
+
+        await self.db.commit()
+        await self.db.refresh(event)
+        return claimed_ids
 
     async def create(
         self,

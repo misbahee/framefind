@@ -66,3 +66,11 @@ class S3Storage:
     async def get_object_metadata(self, object_key: str) -> dict[str, Any] | None:
         """Return S3/RustFS head_object metadata if the object exists, else None."""
         return await asyncio.to_thread(self._head_object, object_key)
+
+    def download_bytes(self, object_key: str) -> bytes:
+        """Download raw object bytes from S3/RustFS using the internal client."""
+        response = self._internal_client.get_object(
+            Bucket=settings.S3_BUCKET_NAME,
+            Key=object_key,
+        )
+        return response["Body"].read()

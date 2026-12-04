@@ -106,10 +106,12 @@ async def scan_event_photos(
     event_id: UUID,
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
+    retry_failed: bool = False,
 ):
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
+    return await service.scan_event_photos(
+        event_id=event_id,
+        organizer_id=current_user.id,
+        retry_failed=retry_failed,
     )
 
 
