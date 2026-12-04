@@ -24,6 +24,7 @@ class PhotoResponse(BaseModel):
     mime_type: str
     file_size: int
     processing_status: PhotoStatus
+    url: str
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -46,6 +47,7 @@ class SearchMatch(BaseModel):
     photo_id: UUID
     filename: str
     similarity: float
+    url: str
 
 
 class SearchResponse(BaseModel):

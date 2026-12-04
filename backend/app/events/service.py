@@ -18,7 +18,7 @@ from app.events.repository import EventRepository
 from app.events.schemas import EventCreateRequest, EventJoinResponse, EventResponse
 from app.photos.face_recognition import extract_selfie_embedding
 from app.photos.models import PhotoStatus
-from app.photos.schemas import ScanResponse, SearchResponse
+from app.photos.schemas import ScanResponse, SearchMatch, SearchResponse
 from app.photos.tasks import process_photo
 from app.storage.s3 import S3Storage
 
@@ -170,7 +170,16 @@ class EventService:
             extract_selfie_embedding, selfie_bytes
         )
 
-        matches = await self.repo.search_similar_photos(event_id, query_embedding)
+        match_rows = await self.repo.search_similar_photos(event_id, query_embedding)
+        matches = [
+            SearchMatch(
+                photo_id=row.photo_id,
+                filename=row.filename,
+                similarity=row.similarity,
+                url=self.storage.generate_presigned_get_url(row.object_key),
+            )
+            for row in match_rows
+        ]
         return SearchResponse(
             event_id=event_id,
             match_count=len(matches),

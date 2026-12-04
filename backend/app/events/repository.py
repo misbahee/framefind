@@ -7,7 +7,7 @@ from sqlalchemy.orm import selectinload
 from app.events.models import Event, EventMembership, EventStatus
 from app.events.schemas import EventCreateRequest
 from app.photos.models import Photo, PhotoStatus
-from app.photos.schemas import SearchMatch
+from app.photos.search import SearchMatchRow
 from app.photos.search import search_similar_photos as run_similarity_search
 
 
@@ -99,7 +99,7 @@ class EventRepository:
         event_id: UUID,
         query_embedding: list[float],
         limit: int = 50,
-    ) -> list[SearchMatch]:
+    ) -> list[SearchMatchRow]:
         """Search COMPLETED Photos in an Event matching query_embedding."""
         return await run_similarity_search(
             self.db,

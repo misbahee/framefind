@@ -14,6 +14,7 @@ from app.photos.repository import PhotoRepository
 from app.photos.schemas import (
     PhotoPresignRequest,
     PhotoPresignResponse,
+    PhotoResponse,
     PhotoUrlResponse,
 )
 from app.storage.s3 import S3Storage
@@ -95,12 +96,27 @@ class PhotoService:
             expires_in=PRESIGN_EXPIRES_IN,
         )
 
+    def _to_response(self, photo: Photo) -> PhotoResponse:
+        url = self.storage.generate_presigned_get_url(
+            object_key=photo.object_key,
+            expires_in=PRESIGN_EXPIRES_IN,
+        )
+        return PhotoResponse(
+            id=photo.id,
+            event_id=photo.event_id,
+            filename=photo.filename,
+            mime_type=photo.mime_type,
+            file_size=photo.file_size,
+            processing_status=PhotoStatus(photo.processing_status),
+            url=url,
+        )
+
     async def confirm_upload(
         self,
         event_id: UUID,
         photo_id: UUID,
         organizer_id: UUID,
-    ) -> Photo:
+    ) -> PhotoResponse:
         """Verify the photo exists in S3/RustFS and idempotently transition UPLOADING to PENDING."""
         await self._require_organizer_event(event_id, organizer_id)
 
@@ -122,20 +138,21 @@ class PhotoService:
         elif photo.processing_status != PhotoStatus.PENDING:
             raise InvalidUploadError("Photo cannot be confirmed in its current state")
 
-        return photo
+        return self._to_response(photo)
 
     async def list_event_photos(
         self,
         event_id: UUID,
         user_id: UUID,
-    ) -> list[Photo]:
+    ) -> list[PhotoResponse]:
         """List Photos for an Event if user_id is Organizer or Participant."""
         event = await self.repo.get_event(event_id)
         if event is None:
             raise EventNotFoundError("Event not found")
         if not await self.repo.user_has_event_access(event_id, user_id):
             raise NoPhotoAccessError("You do not have access to this event's photos")
-        return await self.repo.list_for_event(event_id)
+        photos = await self.repo.list_for_event(event_id)
+        return [self._to_response(photo) for photo in photos]
 
     async def get_photo_url(
         self,

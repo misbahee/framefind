@@ -135,6 +135,11 @@ async def test_selfie_search_returns_matches_without_persisting_selfie(
     assert body["matches"][0]["photo_id"] == str(match_photo_id)
     assert body["matches"][0]["filename"] == "match.jpg"
     assert body["matches"][0]["similarity"] > 0.99
+    match_url = body["matches"][0]["url"]
+    assert match_url.startswith("http")
+    assert "X-Amz-Signature=" in match_url
+    assert str(match_photo_id) in match_url
+    assert "match.jpg" in match_url
 
     # Verify Selfie and query embedding were NEVER persisted
     photo_count = await db_session.scalar(

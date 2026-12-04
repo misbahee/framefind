@@ -150,12 +150,14 @@ Organizer only. Verifies the object exists in S3/RustFS via `head_object` (`400`
     "event_id": "uuid",
     "filename": "IMG_001.jpg",
     "mime_type": "image/jpeg",
-    "processing_status": "PENDING"
+    "file_size": 2450120,
+    "processing_status": "PENDING",
+    "url": "http://localhost:9000/framefind-photos/events/...?X-Amz-Signature=..."
   }
   ```
 
 ### `GET /api/v1/events/{event_id}/photos`
-Organizer or Participant. Lists Photos belonging to the Event.
+Organizer or Participant. Lists confirmed Photos belonging to the Event (excludes `UPLOADING`).
 
 - **Response `200 OK`:** `list[PhotoResponse]`
 
@@ -208,7 +210,8 @@ Organizer or Participant. Requires `Event.status == "READY"` (`409` otherwise). 
       {
         "photo_id": "uuid",
         "filename": "IMG_001.jpg",
-        "similarity": 0.84
+        "similarity": 0.84,
+        "url": "http://localhost:9000/framefind-photos/events/...?X-Amz-Signature=..."
       }
     ]
   }

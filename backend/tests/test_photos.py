@@ -401,3 +401,72 @@ async def test_delete_photo_purges_s3_db_and_reverts_ready_event(
     event_after_2 = await client.get(f"/api/v1/events/{event_id}", headers=org_headers)
     assert event_after_2.status_code == 200
     assert event_after_2.json()["status"] == EventStatus.CREATED
+
+
+@pytest.mark.integration
+async def test_list_event_photos_includes_presigned_url_only_for_confirmed_photos(
+    client: httpx.AsyncClient,
+    mint_clerk_jwt,
+    test_bucket: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Confirmed Photos in GET /events/{id}/photos include presigned GET url."""
+    monkeypatch.setattr(settings, "S3_BUCKET_NAME", test_bucket)
+    organizer_token = mint_clerk_jwt(clerk_user_id="user_list_url_org")
+    headers = {"Authorization": f"Bearer {organizer_token}"}
+    event_id = await _create_event(client, organizer_token, "List URL Gala")
+
+    payload_bytes = b"confirmed-photo-bytes"
+    presign_confirmed = await client.post(
+        f"/api/v1/events/{event_id}/photos/presign",
+        json={
+            "filename": "confirmed.jpg",
+            "content_type": "image/jpeg",
+            "file_size": len(payload_bytes),
+        },
+        headers=headers,
+    )
+    assert presign_confirmed.status_code == 201
+    confirmed_id = presign_confirmed.json()["photo_id"]
+
+    async with httpx.AsyncClient() as s3_http:
+        put_resp = await s3_http.put(
+            presign_confirmed.json()["upload_url"],
+            content=payload_bytes,
+            headers={"Content-Type": "image/jpeg"},
+        )
+    assert put_resp.status_code in (200, 204)
+
+    confirm_resp = await client.post(
+        f"/api/v1/events/{event_id}/photos/{confirmed_id}/confirm",
+        headers=headers,
+    )
+    assert confirm_resp.status_code == 200
+    assert confirm_resp.json()["url"] is not None
+
+    # Second photo stays UPLOADING (never uploaded or confirmed)
+    presign_uploading = await client.post(
+        f"/api/v1/events/{event_id}/photos/presign",
+        json={
+            "filename": "pending_upload.jpg",
+            "content_type": "image/jpeg",
+            "file_size": 1234,
+        },
+        headers=headers,
+    )
+    assert presign_uploading.status_code == 201
+    uploading_id = presign_uploading.json()["photo_id"]
+
+    list_resp = await client.get(f"/api/v1/events/{event_id}/photos", headers=headers)
+    assert list_resp.status_code == 200
+    by_id = {item["id"]: item for item in list_resp.json()}
+
+    assert by_id[confirmed_id]["processing_status"] == PhotoStatus.PENDING
+    assert by_id[confirmed_id]["url"] is not None
+    async with httpx.AsyncClient() as s3_http:
+        download_resp = await s3_http.get(by_id[confirmed_id]["url"])
+    assert download_resp.status_code == 200
+    assert download_resp.content == payload_bytes
+
+    # UPLOADING photos are excluded from list_for_event
+    assert uploading_id not in by_id
