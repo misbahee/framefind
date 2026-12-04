@@ -337,7 +337,7 @@
       "a363d2e3-842b-488c-8fff-f13a72f74588": {
         "id": "a363d2e3-842b-488c-8fff-f13a72f74588",
         "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
-        "name": "owner_id",
+        "name": "organizer_id",
         "comment": "FK -> users.id (Organizer)",
         "dataType": "uuid",
         "options": 8
@@ -532,7 +532,7 @@
       },
       "a7223b67-7eaa-4619-8f16-20daebe3f5b6": {
         "id": "a7223b67-7eaa-4619-8f16-20daebe3f5b6",
-        "name": "ix_events_owner_id",
+        "name": "ix_events_organizer_id",
         "tableId": "e14bfa4d-7e56-4b4d-a522-8dbcb77761f8",
         "indexColumnIds": [
           "336f6038-0c3e-4711-89cf-010a9e6ceefc"

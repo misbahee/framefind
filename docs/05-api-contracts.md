@@ -47,7 +47,8 @@ Creates a new Event owned by the authenticated Organizer (`status: "CREATED"`).
     "cover_photo_id": null,
     "cover_url": null,
     "invitation_token": "urlsafe-token",
-    "status": "CREATED"
+    "status": "CREATED",
+    "is_organizer": true
   }
   ```
 

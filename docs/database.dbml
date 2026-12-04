@@ -10,7 +10,7 @@ Table users {
 
 Table events {
   id uuid [pk, not null]
-  owner_id uuid [not null]
+  organizer_id uuid [not null]
   cover_photo_id uuid [note: 'Nullable FK -> photos.id (Event thumbnail)']
   name varchar(255) [not null]
   date date [not null]
@@ -22,7 +22,7 @@ Table events {
   updated_at timestamptz [not null]
 
   indexes {
-    owner_id [name: 'ix_events_owner_id']
+    organizer_id [name: 'ix_events_organizer_id']
   }
 }
 
@@ -65,7 +65,7 @@ Table face_embeddings {
   }
 }
 
-Ref: users.id < events.owner_id [delete: cascade]
+Ref: users.id < events.organizer_id [delete: cascade]
 Ref: users.id < event_memberships.user_id [delete: cascade]
 Ref: events.id < event_memberships.event_id [delete: cascade]
 Ref: events.id < photos.event_id [delete: cascade]
