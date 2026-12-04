@@ -1,6 +1,6 @@
 import io
-import numpy as np
 
+import numpy as np
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 

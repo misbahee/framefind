@@ -1,13 +1,16 @@
 from typing import Protocol
 
 import httpx
-from app.core.config import settings
-from app.core.exceptions import AuthenticationError
 from clerk_backend_api import Clerk
 from clerk_backend_api.security import AuthenticateRequestOptions
 
+from app.core.config import settings
+from app.core.exceptions import AuthenticationError
+
 
 class TokenVerifier(Protocol):
+    """Callable protocol that verifies a Bearer token and returns the external user ID."""
+
     def __call__(self, token: str) -> str: ...
 
 
@@ -38,4 +41,5 @@ def verify_clerk_jwt(token: str) -> str:
 
 
 def get_token_verifier() -> TokenVerifier:
+    """FastAPI dependency returning the active Clerk token verifier."""
     return verify_clerk_jwt

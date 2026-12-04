@@ -26,10 +26,7 @@ class FaceRecognitionService:
 
         faces = self._app.get(image)
 
-        return [
-            face.normed_embedding.tolist()
-            for face in faces
-        ]
+        return [face.normed_embedding.tolist() for face in faces]
 
 
 face_recognition_service = FaceRecognitionService()

@@ -1,11 +1,13 @@
 from typing import Annotated
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+
 from app.auth.dependencies import get_current_user
 from app.events.dependencies import get_event_service
 from app.events.schemas import (
     EventCoverRequest,
-    EventCreate,
+    EventCreateRequest,
     EventJoinRequest,
     EventJoinResponse,
     EventResponse,
@@ -13,7 +15,6 @@ from app.events.schemas import (
 from app.events.service import EventService
 from app.photos.schemas import ScanResponse, SearchResponse
 from app.users.models import User
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
 router = APIRouter(
     prefix="/events",
@@ -27,13 +28,13 @@ router = APIRouter(
     status_code=status.HTTP_201_CREATED,
 )
 async def create_event(
-    event_data: EventCreate,
+    event_data: EventCreateRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
 ):
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
+    return await service.create_event(
+        organizer_id=current_user.id,
+        event_data=event_data,
     )
 
 
@@ -42,10 +43,7 @@ async def list_events(
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
 ):
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
-    )
+    return await service.get_user_events(user_id=current_user.id)
 
 
 @router.get("/{event_id}", response_model=EventResponse)

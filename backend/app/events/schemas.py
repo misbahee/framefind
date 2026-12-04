@@ -3,8 +3,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from app.events.models import EventStatus
 
-class EventCreate(BaseModel):
+
+class EventCreateRequest(BaseModel):
+    """Request payload for creating a new Event."""
+
     name: str
     date: date
     location: str | None = None
@@ -24,7 +28,8 @@ class EventResponse(BaseModel):
     cover_photo_id: UUID | None = None
     cover_url: str | None = None
     invitation_token: str
-    status: str
+    status: EventStatus
+    is_organizer: bool
 
     model_config = ConfigDict(from_attributes=True)
 

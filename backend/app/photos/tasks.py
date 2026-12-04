@@ -1,5 +1,6 @@
 from app.celery_app import celery_app
-from app.photos.processing import process_single_photo, mark_photo_failed
+from app.photos.processing import mark_photo_failed, process_single_photo
+
 
 @celery_app.task(
     bind=True,
@@ -12,7 +13,6 @@ def process_photo(self, photo_id: str):
         process_single_photo(photo_id)
 
     except Exception as exc:
-
         if self.request.retries < self.max_retries:
             raise self.retry(
                 exc=exc,

@@ -2,6 +2,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from app.photos.models import PhotoStatus
+
 
 class PhotoPresignRequest(BaseModel):
     filename: str
@@ -21,7 +23,7 @@ class PhotoResponse(BaseModel):
     filename: str
     mime_type: str
     file_size: int
-    processing_status: str
+    processing_status: PhotoStatus
 
     model_config = ConfigDict(from_attributes=True)
 

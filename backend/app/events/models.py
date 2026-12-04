@@ -1,10 +1,20 @@
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
+from enum import StrEnum
 
-from app.core.base import Base
 from sqlalchemy import Date, DateTime, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.base import Base
+
+
+class EventStatus(StrEnum):
+    """Lifecycle states for an Event."""
+
+    CREATED = "CREATED"
+    PROCESSING = "PROCESSING"
+    READY = "READY"
 
 
 class Event(Base):
@@ -16,7 +26,7 @@ class Event(Base):
         default=uuid.uuid4,
     )
 
-    owner_id: Mapped[uuid.UUID] = mapped_column(
+    organizer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         index=True,
@@ -63,23 +73,23 @@ class Event(Base):
     status: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
-        default="CREATED",
+        default=EventStatus.CREATED,
     )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False,
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         nullable=False,
     )
 
-    owner: Mapped["User"] = relationship(
+    organizer: Mapped["User"] = relationship(
         back_populates="events",
     )
 
@@ -134,7 +144,7 @@ class EventMembership(Base):
 
     joined_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False,
     )
 

@@ -2,126 +2,55 @@ import secrets
 from uuid import UUID
 
 from app.core.exceptions import EventNotFoundError, InvalidInvitationError
-from app.events.models import Event, EventMembership
-from app.events.schemas import EventJoinResponse
-from sqlalchemy import or_, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from app.events.models import Event, EventStatus
+from app.events.repository import EventRepository
+from app.events.schemas import EventCreateRequest, EventJoinResponse, EventResponse
 
 
 class EventService:
-    def __init__(self, repo):
+    def __init__(self, repo: EventRepository):
         self.repo = repo
+
+    def _to_response(self, event: Event, user_id: UUID) -> EventResponse:
+        return EventResponse(
+            id=event.id,
+            name=event.name,
+            date=event.date,
+            location=event.location,
+            description=event.description,
+            cover_photo_id=event.cover_photo_id,
+            cover_url=None,
+            invitation_token=event.invitation_token,
+            status=EventStatus(event.status),
+            is_organizer=event.organizer_id == user_id,
+        )
 
     async def create_event(
         self,
-        db: AsyncSession,
-        owner_id,
-        name: str,
-        date,
-        location: str | None,
-        description: str | None,
-        drive_folder_id: str,
-    ):
-        event = Event(
-            owner_id=owner_id,
-            name=name,
-            date=date,
-            location=location,
-            description=description,
-            drive_folder_id=drive_folder_id,
+        organizer_id: UUID,
+        event_data: EventCreateRequest,
+    ) -> EventResponse:
+        """Create a new Event owned by the authenticated Organizer."""
+        event = await self.repo.create(
+            organizer_id=organizer_id,
+            event_data=event_data,
             invitation_token=secrets.token_urlsafe(32),
-            status="CREATED",
+            status=EventStatus.CREATED,
         )
+        return self._to_response(event, organizer_id)
 
-        db.add(event)
-        await db.commit()
-        await db.refresh(event)
+    async def get_user_events(self, user_id: UUID) -> list[EventResponse]:
+        """Finds all events where the user is Organizer or Participant."""
+        events = await self.repo.list_for_user(user_id)
+        return [self._to_response(event, user_id) for event in events]
 
-        return event
-
-    async def get_user_events(self, db: AsyncSession, user_id):
-        """Finds all the events where the user is owner or member."""
-
-        statement = (
-            select(Event)
-            .outerjoin(
-                EventMembership,
-                EventMembership.event_id == Event.id,
-            )
-            .where(
-                or_(
-                    Event.owner_id == user_id,
-                    EventMembership.user_id == user_id,
-                )
-            )
-            .distinct()
-            .order_by(Event.created_at.desc())
-        )
-
-        result = await db.scalars(statement)
-        return result.all()
-
-    async def get_user_event(self, event_id: UUID, user_id: UUID):
-        """Gives details about a specific event if the user is owner or member."""
+    async def get_user_event(self, event_id: UUID, user_id: UUID) -> EventResponse:
+        """Returns details for a specific event if the user is Organizer or Participant."""
 
         event = await self.repo.get_for_user(event_id, user_id)
         if event is None:
             raise EventNotFoundError("Event not found")
-        return event
-
-    async def get_invitation_link(
-        self,
-        db: AsyncSession,
-        event_id: UUID,
-        user_id: UUID,
-    ):
-        """Return the invitation token of the event for the owner."""
-
-        statement = select(Event).where(
-            Event.id == event_id,
-            Event.owner_id == user_id,
-        )
-
-        event = await db.scalar(statement)
-
-        if event is None:
-            return None
-
-        return event.invitation_token
-
-    async def get_invitation(
-        self,
-        db: AsyncSession,
-        invitation_token: str,
-        user_id,
-    ):
-        """Returns event details for the valid invitation token and the membership status."""
-
-        statement = (
-            select(Event, EventMembership)
-            .outerjoin(
-                EventMembership,
-                (EventMembership.event_id == Event.id)
-                & (EventMembership.user_id == user_id),
-            )
-            .where(Event.invitation_token == invitation_token)
-        )
-
-        result = (await db.execute(statement)).one_or_none()
-
-        if result is None:
-            return None
-
-        event, membership = result
-
-        return {
-            "event_id": event.id,
-            "event_name": event.name,
-            "date": event.date,
-            "location": event.location,
-            "description": event.description,
-            "already_joined": (event.owner_id == user_id or membership is not None),
-        }
+        return self._to_response(event, user_id)
 
     async def join_event(
         self,
@@ -130,7 +59,7 @@ class EventService:
         invitation_token: str,
     ):
         # 1. Find the event
-        event = await self.repo.find_for_user(event_id, user_id)
+        event = await self.repo.get_by_id(event_id)
 
         if event is None:
             raise EventNotFoundError("Event not found")
@@ -139,8 +68,8 @@ class EventService:
         if event.invitation_token != invitation_token:
             raise InvalidInvitationError("Invalid invitation token.")
 
-        # 3. Owner already has access
-        if event.owner_id == user_id:
+        # 3. Organizer already has access
+        if event.organizer_id == user_id:
             return EventJoinResponse(
                 message="You are the organizer of this event", event_id=event.id
             )

@@ -2,7 +2,18 @@ import httpx
 import pytest
 from sqlalchemy import text
 
-from app.main import app
+from app.core.exceptions import DomainError
+from app.main import EXCEPTION_STATUS_MAP, app
+
+
+def test_all_domain_errors_mapped_in_main() -> None:
+    """Ensure every DomainError subclass is explicitly mapped in EXCEPTION_STATUS_MAP."""
+    unmapped = [
+        exc_cls.__name__
+        for exc_cls in DomainError.__subclasses__()
+        if exc_cls not in EXCEPTION_STATUS_MAP
+    ]
+    assert unmapped == []
 
 
 def test_app_routes_registered() -> None:

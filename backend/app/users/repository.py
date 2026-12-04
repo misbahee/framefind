@@ -1,10 +1,13 @@
-from app.users.models import User
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.users.models import User
+
 
 class UserRepository:
+    """Data-access layer for User records."""
+
     def __init__(self, db: AsyncSession):
         self.db = db
 
@@ -23,6 +26,9 @@ class UserRepository:
             await self.db.commit()
             await self.db.refresh(user)
             return user
-        except IntegrityError:
+        except IntegrityError as exc:
             await self.db.rollback()
-            return await self.db.scalar(statement)
+            existing = await self.db.scalar(statement)
+            if existing is None:
+                raise RuntimeError("Failed to load user after concurrent insert") from exc
+            return existing

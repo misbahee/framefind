@@ -1,99 +1,120 @@
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
-from app.photos.models import Photo
+from app.core.exceptions import (
+    EventNotFoundError,
+    InvalidUploadError,
+    NotEventOrganizerError,
+    PhotoNotFoundError,
+    StorageObjectMissingError,
+)
 from app.events.models import Event
-from app.events.models import EventMembership
+from app.photos.models import Photo, PhotoStatus
+from app.photos.repository import PhotoRepository
+from app.photos.schemas import PhotoPresignRequest, PhotoPresignResponse
+from app.storage.s3 import S3Storage
+
+ALLOWED_IMAGE_MIME_TYPES = {
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/heic",
+}
+MAX_PHOTO_FILE_SIZE = 50 * 1024 * 1024
+PRESIGN_EXPIRES_IN = 300
 
 
 class PhotoService:
+    """Orchestrates photo upload presigning and confirmation for events."""
 
-    async def create_photo(
+    def __init__(self, repo: PhotoRepository, storage: S3Storage) -> None:
+        self.repo = repo
+        self.storage = storage
+
+    async def _require_organizer_event(
+        self, event_id: UUID, organizer_id: UUID
+    ) -> Event:
+        event = await self.repo.get_event(event_id)
+        if event is None:
+            raise EventNotFoundError("Event not found")
+        if event.organizer_id != organizer_id:
+            raise NotEventOrganizerError("Only the event organizer can manage photos")
+        return event
+
+    async def presign_upload(
         self,
-        db: AsyncSession,
         event_id: UUID,
-        drive_file_id: str,
-        filename: str,
-        mime_type: str,
-    ):
-        """Create a photo record after the file is uploaded to Google Drive."""
-        photo = Photo(
-            event_id=event_id,
-            drive_file_id=drive_file_id,
-            filename=filename,
-            mime_type=mime_type,
-            processing_status="PENDING",
+        organizer_id: UUID,
+        request: PhotoPresignRequest,
+    ) -> PhotoPresignResponse:
+        """Validate upload metadata, create an UPLOADING Photo row, and return a PUT URL."""
+        await self._require_organizer_event(event_id, organizer_id)
+
+        safe_filename = request.filename.strip()
+        if (
+            not safe_filename
+            or "/" in safe_filename
+            or "\\" in safe_filename
+            or safe_filename in {".", ".."}
+        ):
+            raise InvalidUploadError("Invalid filename")
+        if len(safe_filename) > 255:
+            raise InvalidUploadError("Filename is too long")
+        if request.content_type not in ALLOWED_IMAGE_MIME_TYPES:
+            raise InvalidUploadError("Unsupported content type")
+        if request.file_size <= 0 or request.file_size > MAX_PHOTO_FILE_SIZE:
+            raise InvalidUploadError("Invalid file size")
+
+        photo_id = uuid4()
+        object_key = f"events/{event_id}/photos/{photo_id}/{safe_filename}"
+        if len(object_key) > 512:
+            raise InvalidUploadError("Object key exceeds maximum length")
+
+        upload_url = self.storage.generate_presigned_put_url(
+            object_key=object_key,
+            content_type=request.content_type,
+            expires_in=PRESIGN_EXPIRES_IN,
         )
 
-        db.add(photo)
-        await db.commit()
-        await db.refresh(photo)
+        await self.repo.create_uploading_photo(
+            photo_id=photo_id,
+            event_id=event_id,
+            object_key=object_key,
+            filename=safe_filename,
+            mime_type=request.content_type,
+            file_size=request.file_size,
+        )
+
+        return PhotoPresignResponse(
+            photo_id=photo_id,
+            upload_url=upload_url,
+            expires_in=PRESIGN_EXPIRES_IN,
+        )
+
+    async def confirm_upload(
+        self,
+        event_id: UUID,
+        photo_id: UUID,
+        organizer_id: UUID,
+    ) -> Photo:
+        """Verify the photo exists in S3/RustFS and idempotently transition UPLOADING to PENDING."""
+        await self._require_organizer_event(event_id, organizer_id)
+
+        photo = await self.repo.get_for_event(photo_id, event_id)
+        if photo is None:
+            raise PhotoNotFoundError("Photo not found")
+
+        if photo.processing_status == PhotoStatus.UPLOADING:
+            metadata = await self.storage.get_object_metadata(photo.object_key)
+            if metadata is None:
+                raise StorageObjectMissingError(
+                    "Uploaded photo object not found in storage"
+                )
+            if metadata.get("ContentLength") != photo.file_size:
+                raise InvalidUploadError(
+                    "Uploaded file size does not match presigned metadata"
+                )
+            photo = await self.repo.mark_pending(photo)
+        elif photo.processing_status != PhotoStatus.PENDING:
+            raise InvalidUploadError("Photo cannot be confirmed in its current state")
 
         return photo
-
-
-    async def get_event_photos(
-        self,
-        db: AsyncSession,
-        event_id: UUID,
-        user_id: UUID,
-    ):
-        """Return photos from an event if the user has access to it."""
-
-        access_statement = (
-            select(Event.id)
-            .outerjoin(
-                EventMembership,
-                (EventMembership.event_id == Event.id)
-                & (EventMembership.user_id == user_id),
-            )
-            .where(
-                Event.id == event_id,
-                (
-                    (Event.owner_id == user_id)
-                    | (EventMembership.user_id == user_id)
-                ),
-            )
-        )
-
-        event = await db.scalar(access_statement)
-
-        if event is None:
-            return None
-
-        statement = (
-            select(Photo)
-            .where(Photo.event_id == event_id)
-            .order_by(Photo.created_at.desc())
-        )
-
-        result = await db.scalars(statement)
-        return result.all()
-
-
-    async def claim_pending_photos(
-        self,
-        db: AsyncSession,
-        event_id: UUID,
-        batch_size: int = 100,
-    ):
-        """Finds photos with the \'PENDING\' status and returns it also locks that rows."""
-        
-        stmt = (
-            select(Photo)
-            .where(
-                Photo.event_id == event_id,
-                Photo.processing_status == "PENDING",
-            )
-            .limit(batch_size)
-            .with_for_update(skip_locked=True)
-        )
-
-        result = await db.execute(stmt)
-
-        return result.scalars().all()
-
-
-photo_service = PhotoService()

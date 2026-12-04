@@ -1,11 +1,11 @@
 from uuid import UUID
 
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.photos.models import Photo
-from app.photos.models import FaceEmbedding
 from app.core.config import settings
+from app.photos.models import FaceEmbedding, Photo
+
 
 async def search_similar_photos(
     db: AsyncSession,
@@ -16,12 +16,10 @@ async def search_similar_photos(
     """
     Returns all the photos close to query embedding in the vector space.
     """
-    distance = FaceEmbedding.embedding.cosine_distance(
-        query_embedding
-    )
+    distance = FaceEmbedding.embedding.cosine_distance(query_embedding)
 
     SIMILARITY_THRESHOLD = settings.SIMILARITY_THRESHOLD
-   
+
     stmt = (
         select(
             Photo.id,

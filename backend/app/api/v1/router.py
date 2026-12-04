@@ -1,8 +1,9 @@
+from fastapi import APIRouter
+
 from app.auth import router as auth_router_mod
 from app.events import router as events_router_mod
 from app.invitations import router as invitations_router_mod
 from app.photos import router as photos_router_mod
-from fastapi import APIRouter
 
 v1_router = APIRouter(prefix="/v1")
 

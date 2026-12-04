@@ -1,15 +1,14 @@
+import io
+
+from fastapi import UploadFile
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
-from fastapi import UploadFile
-from googleapiclient.http import MediaIoBaseUpload, MediaIoBaseDownload
-
-import io
+from googleapiclient.http import MediaIoBaseDownload, MediaIoBaseUpload
 
 from app.core.config import settings
 
 
 class GoogleDriveService:
-
     def get_drive_service(self, user):
         """Create an authenticated Google Drive API client for a user."""
 
@@ -33,7 +32,7 @@ class GoogleDriveService:
         parent_id: str | None = None,
     ):
         """Find an existing folder by name, optionally within a parent folder."""
-        
+
         query = (
             f"name = '{name}' "
             "and mimeType = 'application/vnd.google-apps.folder' "
@@ -43,17 +42,20 @@ class GoogleDriveService:
         if parent_id:
             query += f" and '{parent_id}' in parents"
 
-        result = drive.files().list(
-            q=query,
-            spaces="drive",
-            fields="files(id, name, parents)",
-            pageSize=1,
-        ).execute()
+        result = (
+            drive.files()
+            .list(
+                q=query,
+                spaces="drive",
+                fields="files(id, name, parents)",
+                pageSize=1,
+            )
+            .execute()
+        )
 
         files = result.get("files", [])
 
         return files[0] if files else None
-
 
     def create_folder(
         self,
@@ -62,7 +64,7 @@ class GoogleDriveService:
         parent_id: str | None = None,
     ):
         """Create a Google Drive folder, optionally inside a parent folder."""
-        
+
         metadata = {
             "name": name,
             "mimeType": "application/vnd.google-apps.folder",
@@ -71,11 +73,14 @@ class GoogleDriveService:
         if parent_id:
             metadata["parents"] = [parent_id]
 
-        return drive.files().create(
-            body=metadata,
-            fields="id, name, parents",
-        ).execute()
-
+        return (
+            drive.files()
+            .create(
+                body=metadata,
+                fields="id, name, parents",
+            )
+            .execute()
+        )
 
     def get_or_create_folder(
         self,
@@ -84,7 +89,7 @@ class GoogleDriveService:
         parent_id: str | None = None,
     ):
         """Return an existing folder or create it if it does not exist."""
-        
+
         folder = self.find_folder(
             drive=drive,
             name=name,
@@ -105,7 +110,7 @@ class GoogleDriveService:
         Ensure the required FrameFind folder structure exists
         in the user's Google Drive.
         """
-        
+
         drive = self.get_drive_service(user)
 
         framefind_folder = self.get_or_create_folder(
@@ -131,12 +136,7 @@ class GoogleDriveService:
             "gallery": gallery_folder,
         }
 
-
-    def create_event_folder(
-        self,
-        user,
-        event_name: str
-    ):
+    def create_event_folder(self, user, event_name: str):
         """Create an event folder inside the user's FrameFind/Events folder."""
         drive = self.get_drive_service(user)
 
@@ -155,7 +155,6 @@ class GoogleDriveService:
             parent_id=events_folder["id"],
         )
 
-
     def upload_photo(
         self,
         user,
@@ -163,7 +162,7 @@ class GoogleDriveService:
         parent_folder_id: str,
     ):
         """Upload an event photo to a Google Drive folder."""
-        
+
         drive = self.get_drive_service(user)
 
         file_metadata = {
@@ -177,21 +176,22 @@ class GoogleDriveService:
             resumable=True,
         )
 
-        return drive.files().create(
-            body=file_metadata,
-            media_body=media,
-            fields="id, name, mimeType, parents",
-        ).execute()
-
+        return (
+            drive.files()
+            .create(
+                body=file_metadata,
+                media_body=media,
+                fields="id, name, mimeType, parents",
+            )
+            .execute()
+        )
 
     def download_photo(self, user, drive_file_id: str) -> bytes:
         """Download a photo from the user's Google Drive."""
 
         drive = self.get_drive_service(user)
 
-        request = drive.files().get_media(
-            fileId=drive_file_id
-        )
+        request = drive.files().get_media(fileId=drive_file_id)
 
         file_buffer = io.BytesIO()
 
@@ -207,8 +207,5 @@ class GoogleDriveService:
 
         return file_buffer.getvalue()
 
-    
 
 google_drive_service = GoogleDriveService()
-
-

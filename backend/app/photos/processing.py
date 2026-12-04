@@ -1,15 +1,14 @@
 from types import SimpleNamespace
-from sqlalchemy import delete
 from uuid import UUID
-import cv2
 
-from app.photos.models import Photo
+import cv2
+from sqlalchemy import delete
+
 from app.core.database_sync import SessionLocal
-from app.photos.models import FaceEmbedding
-from app.storage.google_drive import google_drive_service
 from app.photos.face_recognition import FaceRecognitionService
 from app.photos.image_decoder import decode_image
-
+from app.photos.models import FaceEmbedding, Photo
+from app.storage.google_drive import google_drive_service
 
 face_recognition = FaceRecognitionService()
 
@@ -29,12 +28,10 @@ def process_single_photo(photo_id: str):
             print(f"Skipping photo: {photo_id}")
             return
 
-        user = photo.event.owner
+        user = photo.event.organizer
 
         if not user.refresh_token:
-            raise ValueError(
-                f"Google refresh token missing for user {user.id}"
-            )
+            raise ValueError(f"Google refresh token missing for user {user.id}")
 
         # Copy the required values before closing the session.
         drive_user = SimpleNamespace(
@@ -78,19 +75,17 @@ def process_single_photo(photo_id: str):
             return
 
         # Replace any previous embeddings for this photo.
-        db.execute(
-            delete(FaceEmbedding).where(
-                FaceEmbedding.photo_id == photo_uuid
-            )
-        )
+        db.execute(delete(FaceEmbedding).where(FaceEmbedding.photo_id == photo_uuid))
 
-        db.add_all([
-            FaceEmbedding(
-                photo_id=photo_uuid,
-                embedding=embedding,
-            )
-            for embedding in embeddings
-        ])
+        db.add_all(
+            [
+                FaceEmbedding(
+                    photo_id=photo_uuid,
+                    embedding=embedding,
+                )
+                for embedding in embeddings
+            ]
+        )
 
         photo.processing_status = "COMPLETED"
 
@@ -102,6 +97,6 @@ def mark_photo_failed(photo_id: UUID):
         photo = db.get(Photo, photo_id)
 
         if photo:
-            photo.processing_status = 'FAILED'
+            photo.processing_status = "FAILED"
 
             db.commit()

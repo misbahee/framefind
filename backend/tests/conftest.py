@@ -1,6 +1,7 @@
+import asyncio
 import os
 from collections.abc import AsyncGenerator
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import boto3
@@ -48,10 +49,14 @@ def rsa_keypair() -> dict[str, Any]:
         format=serialization.PrivateFormat.PKCS8,
         encryption_algorithm=serialization.NoEncryption(),
     ).decode("utf-8")
-    public_pem = private_key.public_key().public_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PublicFormat.SubjectPublicKeyInfo,
-    ).decode("utf-8")
+    public_pem = (
+        private_key.public_key()
+        .public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        .decode("utf-8")
+    )
     return {"private_pem": private_pem, "public_pem": public_pem, "kid": "test-key-1"}
 
 
@@ -66,7 +71,7 @@ def mint_clerk_jwt(rsa_keypair: dict[str, Any]):
         image_url: str = "https://example.com/avatar.png",
         expires_minutes: int = 15,
     ) -> str:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         payload = {
             "sub": clerk_user_id,
             "email": email,
@@ -85,13 +90,26 @@ def mint_clerk_jwt(rsa_keypair: dict[str, Any]):
     return _mint
 
 
+@pytest.fixture(scope="session", autouse=True)
+def prepare_test_database() -> None:
+    """Reset and create test database tables once per test session."""
+
+    async def _init() -> None:
+        engine = create_async_engine(get_test_database_url(), echo=False)
+        async with engine.begin() as conn:
+            await conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
+            await conn.execute(text("CREATE SCHEMA public"))
+            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+            await conn.run_sync(Base.metadata.create_all)
+        await engine.dispose()
+
+    asyncio.run(_init())
+
+
 @pytest.fixture
 async def db_session() -> AsyncGenerator[AsyncSession, None]:
     """Provide an isolated AsyncSession rolled back after each test."""
     engine = create_async_engine(get_test_database_url(), echo=False)
-    async with engine.begin() as conn:
-        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        await conn.run_sync(Base.metadata.create_all)
 
     async with engine.connect() as connection:
         transaction = await connection.begin()

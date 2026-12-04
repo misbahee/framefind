@@ -1,10 +1,11 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from app.core.base import Base
 from sqlalchemy import DateTime, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.base import Base
 
 
 class User(Base):
@@ -24,12 +25,12 @@ class User(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False,
     )
 
     events: Mapped[list["Event"]] = relationship(
-        back_populates="owner",
+        back_populates="organizer",
         cascade="all, delete-orphan",
         passive_deletes=True,
     )

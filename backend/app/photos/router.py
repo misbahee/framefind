@@ -4,12 +4,14 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.auth.dependencies import get_current_user
+from app.photos.dependencies import get_photo_service
 from app.photos.schemas import (
     PhotoPresignRequest,
     PhotoPresignResponse,
     PhotoResponse,
     PhotoUrlResponse,
 )
+from app.photos.service import PhotoService
 from app.users.models import User
 
 router = APIRouter(tags=["Photos"])
@@ -24,10 +26,12 @@ async def presign_photo_upload(
     event_id: UUID,
     presign_data: PhotoPresignRequest,
     current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[PhotoService, Depends(get_photo_service)],
 ):
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
+    return await service.presign_upload(
+        event_id=event_id,
+        organizer_id=current_user.id,
+        request=presign_data,
     )
 
 
@@ -39,10 +43,12 @@ async def confirm_photo_upload(
     event_id: UUID,
     photo_id: UUID,
     current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[PhotoService, Depends(get_photo_service)],
 ):
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
+    return await service.confirm_upload(
+        event_id=event_id,
+        photo_id=photo_id,
+        organizer_id=current_user.id,
     )
 
 

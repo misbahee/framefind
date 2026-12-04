@@ -1,5 +1,8 @@
 from contextlib import asynccontextmanager
 
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
+
 from app.api.v1.router import v1_router
 from app.core.exceptions import (
     AuthenticationError,
@@ -18,8 +21,6 @@ from app.core.exceptions import (
     StorageObjectMissingError,
 )
 from app.photos.face_recognition import face_recognition_service
-from fastapi import FastAPI, Request, status
-from fastapi.responses import JSONResponse
 
 EXCEPTION_STATUS_MAP: dict[type[DomainError], int] = {
     AuthenticationError: status.HTTP_401_UNAUTHORIZED,
