@@ -118,11 +118,14 @@ async def scan_event_photos(
 @router.post("/{event_id}/search", response_model=SearchResponse)
 async def search_event_photos(
     event_id: UUID,
-    selfie: Annotated[UploadFile, File(...)],
+    file: Annotated[UploadFile, File(...)],
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
 ):
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
+    """Search for matching Event Photos using an ephemeral Selfie."""
+    selfie_bytes = await file.read()
+    return await service.search_event_photos(
+        event_id=event_id,
+        user_id=current_user.id,
+        selfie_bytes=selfie_bytes,
     )

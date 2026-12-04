@@ -6,6 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.events.models import Event, EventMembership, EventStatus
 from app.events.schemas import EventCreateRequest
 from app.photos.models import Photo, PhotoStatus
+from app.photos.schemas import SearchMatch
+from app.photos.search import search_similar_photos as run_similarity_search
 
 
 class EventRepository:
@@ -17,7 +19,8 @@ class EventRepository:
             select(Event)
             .outerjoin(
                 EventMembership,
-                EventMembership.event_id == Event.id,
+                (EventMembership.event_id == Event.id)
+                & (EventMembership.user_id == user_id),
             )
             .where(
                 or_(
@@ -83,6 +86,25 @@ class EventRepository:
         await self.db.commit()
         await self.db.refresh(event)
         return claimed_ids
+
+    async def user_has_access(self, event_id: UUID, user_id: UUID) -> bool:
+        """Return True if user_id is the Event Organizer or a joined Participant."""
+        statement = self._accessible_events_query(user_id).where(Event.id == event_id)
+        return (await self.db.scalar(statement)) is not None
+
+    async def search_similar_photos(
+        self,
+        event_id: UUID,
+        query_embedding: list[float],
+        limit: int = 50,
+    ) -> list[SearchMatch]:
+        """Search COMPLETED Photos in an Event matching query_embedding."""
+        return await run_similarity_search(
+            self.db,
+            event_id=event_id,
+            query_embedding=query_embedding,
+            limit=limit,
+        )
 
     async def create(
         self,

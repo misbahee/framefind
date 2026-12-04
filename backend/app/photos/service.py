@@ -3,6 +3,7 @@ from uuid import UUID, uuid4
 from app.core.exceptions import (
     EventNotFoundError,
     InvalidUploadError,
+    NoPhotoAccessError,
     NotEventOrganizerError,
     PhotoNotFoundError,
     StorageObjectMissingError,
@@ -10,7 +11,11 @@ from app.core.exceptions import (
 from app.events.models import Event
 from app.photos.models import Photo, PhotoStatus
 from app.photos.repository import PhotoRepository
-from app.photos.schemas import PhotoPresignRequest, PhotoPresignResponse
+from app.photos.schemas import (
+    PhotoPresignRequest,
+    PhotoPresignResponse,
+    PhotoUrlResponse,
+)
 from app.storage.s3 import S3Storage
 
 ALLOWED_IMAGE_MIME_TYPES = {
@@ -118,3 +123,42 @@ class PhotoService:
             raise InvalidUploadError("Photo cannot be confirmed in its current state")
 
         return photo
+
+    async def list_event_photos(
+        self,
+        event_id: UUID,
+        user_id: UUID,
+    ) -> list[Photo]:
+        """List Photos for an Event if user_id is Organizer or Participant."""
+        event = await self.repo.get_event(event_id)
+        if event is None:
+            raise EventNotFoundError("Event not found")
+        if not await self.repo.user_has_event_access(event_id, user_id):
+            raise NoPhotoAccessError("You do not have access to this event's photos")
+        return await self.repo.list_for_event(event_id)
+
+    async def get_photo_url(
+        self,
+        photo_id: UUID,
+        user_id: UUID,
+    ) -> PhotoUrlResponse:
+        """Return a short-lived Presigned GET URL if user_id has access to the Photo's Event."""
+        photo = await self.repo.get_by_id(photo_id)
+        if photo is None:
+            raise PhotoNotFoundError("Photo not found")
+        if photo.processing_status == PhotoStatus.UPLOADING:
+            raise InvalidUploadError("Photo upload has not been confirmed")
+        if not await self.repo.user_has_event_access(photo.event_id, user_id):
+            raise NoPhotoAccessError("You do not have access to this photo")
+
+        url = self.storage.generate_presigned_get_url(
+            object_key=photo.object_key,
+            expires_in=PRESIGN_EXPIRES_IN,
+        )
+        return PhotoUrlResponse(
+            photo_id=photo.id,
+            filename=photo.filename,
+            mime_type=photo.mime_type,
+            url=url,
+            expires_in=PRESIGN_EXPIRES_IN,
+        )

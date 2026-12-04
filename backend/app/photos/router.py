@@ -56,10 +56,12 @@ async def confirm_photo_upload(
 async def list_event_photos(
     event_id: UUID,
     current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[PhotoService, Depends(get_photo_service)],
 ):
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
+    """List confirmed Photos belonging to an Event."""
+    return await service.list_event_photos(
+        event_id=event_id,
+        user_id=current_user.id,
     )
 
 
@@ -67,10 +69,12 @@ async def list_event_photos(
 async def get_photo_url(
     photo_id: UUID,
     current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[PhotoService, Depends(get_photo_service)],
 ):
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
+    """Return a short-lived Presigned GET URL for viewing or downloading a Photo."""
+    return await service.get_photo_url(
+        photo_id=photo_id,
+        user_id=current_user.id,
     )
 
 

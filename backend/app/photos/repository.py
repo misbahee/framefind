@@ -1,10 +1,10 @@
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
-from app.events.models import Event, EventStatus
+from app.events.models import Event, EventMembership, EventStatus
 from app.photos.models import FaceEmbedding, Photo, PhotoStatus
 
 
@@ -57,6 +57,41 @@ class PhotoRepository:
         await self.db.commit()
         await self.db.refresh(photo)
         return photo
+
+    async def get_by_id(self, photo_id: UUID) -> Photo | None:
+        """Fetch a Photo by ID."""
+        return await self.db.get(Photo, photo_id)
+
+    async def user_has_event_access(self, event_id: UUID, user_id: UUID) -> bool:
+        """Return True if user_id is the Event Organizer or a joined Participant."""
+        statement = (
+            select(Event.id)
+            .outerjoin(
+                EventMembership,
+                (EventMembership.event_id == Event.id)
+                & (EventMembership.user_id == user_id),
+            )
+            .where(
+                Event.id == event_id,
+                or_(
+                    Event.organizer_id == user_id,
+                    EventMembership.user_id == user_id,
+                ),
+            )
+        )
+        return (await self.db.scalar(statement)) is not None
+
+    async def list_for_event(self, event_id: UUID) -> list[Photo]:
+        """List confirmed Photos belonging to an Event, newest first."""
+        statement = (
+            select(Photo)
+            .where(
+                Photo.event_id == event_id,
+                Photo.processing_status != PhotoStatus.UPLOADING,
+            )
+            .order_by(Photo.created_at.desc())
+        )
+        return list((await self.db.scalars(statement)).all())
 
 
 class PhotoWorkerRepository:

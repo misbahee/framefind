@@ -1,16 +1,23 @@
+import asyncio
 import secrets
 from uuid import UUID
 
+from app.core.config import settings
 from app.core.exceptions import (
     EventNotFoundError,
+    EventNotReadyError,
     InvalidInvitationError,
+    InvalidSelfieError,
+    NoPhotoAccessError,
     NotEventOrganizerError,
+    SelfieTooLargeError,
 )
 from app.events.models import Event, EventStatus
 from app.events.repository import EventRepository
 from app.events.schemas import EventCreateRequest, EventJoinResponse, EventResponse
+from app.photos.face_recognition import extract_selfie_embedding
 from app.photos.models import PhotoStatus
-from app.photos.schemas import ScanResponse
+from app.photos.schemas import ScanResponse, SearchResponse
 from app.photos.tasks import process_photo
 
 
@@ -118,4 +125,35 @@ class EventService:
             event_id=event_id,
             queued_count=len(claimed_ids),
             event_status=event.status,
+        )
+
+    async def search_event_photos(
+        self,
+        event_id: UUID,
+        user_id: UUID,
+        selfie_bytes: bytes,
+    ) -> SearchResponse:
+        """Search READY Event Photos matching an ephemeral Selfie strictly in RAM."""
+        event = await self.repo.get_by_id(event_id)
+        if event is None:
+            raise EventNotFoundError("Event not found")
+        if not await self.repo.user_has_access(event_id, user_id):
+            raise NoPhotoAccessError("You do not have access to this event")
+        if event.status != EventStatus.READY:
+            raise EventNotReadyError("Event is not ready for search")
+
+        if not selfie_bytes:
+            raise InvalidSelfieError("Selfie file is empty")
+        if len(selfie_bytes) > settings.MAX_SELFIE_SIZE:
+            raise SelfieTooLargeError("Selfie exceeds maximum allowed size")
+
+        query_embedding = await asyncio.to_thread(
+            extract_selfie_embedding, selfie_bytes
+        )
+
+        matches = await self.repo.search_similar_photos(event_id, query_embedding)
+        return SearchResponse(
+            event_id=event_id,
+            match_count=len(matches),
+            matches=matches,
         )

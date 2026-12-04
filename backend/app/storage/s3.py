@@ -51,6 +51,21 @@ class S3Storage:
             ExpiresIn=expires_in,
         )
 
+    def generate_presigned_get_url(
+        self,
+        object_key: str,
+        expires_in: int = 300,
+    ) -> str:
+        """Generate a short-lived presigned GET URL using the public S3 endpoint."""
+        return self._public_client.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": settings.S3_BUCKET_NAME,
+                "Key": object_key,
+            },
+            ExpiresIn=expires_in,
+        )
+
     def _head_object(self, object_key: str) -> dict[str, Any] | None:
         try:
             return self._internal_client.head_object(

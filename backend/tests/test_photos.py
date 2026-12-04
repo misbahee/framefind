@@ -207,3 +207,111 @@ async def test_presign_uses_public_endpoint_url_when_configured(
         )
     finally:
         get_s3_storage.cache_clear()
+
+
+@pytest.mark.integration
+async def test_authorized_photo_viewing_and_presigned_get_download(
+    client: httpx.AsyncClient,
+    mint_clerk_jwt,
+    test_bucket: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify Organizer/Participant can list and download Photos via Presigned GET URL; 403 for outsiders."""
+    monkeypatch.setattr(settings, "S3_BUCKET_NAME", test_bucket)
+    organizer_token = mint_clerk_jwt(clerk_user_id="user_view_org")
+    participant_token = mint_clerk_jwt(clerk_user_id="user_view_part")
+    outsider_token = mint_clerk_jwt(clerk_user_id="user_view_outsider")
+
+    org_headers = {"Authorization": f"Bearer {organizer_token}"}
+    part_headers = {"Authorization": f"Bearer {participant_token}"}
+    outsider_headers = {"Authorization": f"Bearer {outsider_token}"}
+
+    event_resp = await client.post(
+        "/api/v1/events",
+        json={"name": "Photo View Gala", "date": "2026-11-15"},
+        headers=org_headers,
+    )
+    assert event_resp.status_code == 201
+    event_id = event_resp.json()["id"]
+    invitation_token = event_resp.json()["invitation_token"]
+
+    payload_bytes = b"real-photo-bytes-for-presigned-get"
+    presign_resp = await client.post(
+        f"/api/v1/events/{event_id}/photos/presign",
+        json={
+            "filename": "view_test.jpg",
+            "content_type": "image/jpeg",
+            "file_size": len(payload_bytes),
+        },
+        headers=org_headers,
+    )
+    assert presign_resp.status_code == 201
+    photo_id = presign_resp.json()["photo_id"]
+    async with httpx.AsyncClient() as s3_http:
+        put_resp = await s3_http.put(
+            presign_resp.json()["upload_url"],
+            content=payload_bytes,
+            headers={"Content-Type": "image/jpeg"},
+        )
+    assert put_resp.status_code in (200, 204)
+    confirm_resp = await client.post(
+        f"/api/v1/events/{event_id}/photos/{photo_id}/confirm",
+        headers=org_headers,
+    )
+    assert confirm_resp.status_code == 200
+
+    # Participant joins
+    join_resp = await client.post(
+        f"/api/v1/events/{event_id}/join",
+        json={"invitation_token": invitation_token},
+        headers=part_headers,
+    )
+    assert join_resp.status_code == 200
+
+    # Outsider gets 403 on list and photo URL
+    assert (
+        await client.get(f"/api/v1/events/{event_id}/photos", headers=outsider_headers)
+    ).status_code == 403
+    assert (
+        await client.get(f"/api/v1/photos/{photo_id}", headers=outsider_headers)
+    ).status_code == 403
+
+    # Unknown photo_id gets 404
+    assert (
+        await client.get(f"/api/v1/photos/{uuid4()}", headers=org_headers)
+    ).status_code == 404
+
+    # Participant lists photos and downloads original bytes via Presigned GET URL
+    list_resp = await client.get(f"/api/v1/events/{event_id}/photos", headers=part_headers)
+    assert list_resp.status_code == 200
+    assert len(list_resp.json()) == 1
+    assert list_resp.json()[0]["id"] == photo_id
+
+    url_resp = await client.get(f"/api/v1/photos/{photo_id}", headers=part_headers)
+    assert url_resp.status_code == 200
+    body = url_resp.json()
+    assert body["photo_id"] == photo_id
+    assert body["filename"] == "view_test.jpg"
+    assert body["mime_type"] == "image/jpeg"
+    assert body["expires_in"] > 0
+
+    async with httpx.AsyncClient() as s3_http:
+        download_resp = await s3_http.get(body["url"])
+    assert download_resp.status_code == 200
+    assert download_resp.content == payload_bytes
+
+    # Organizer can also view photo URL, and S3_PUBLIC_ENDPOINT_URL is honored on GET
+    monkeypatch.setattr(
+        settings, "S3_PUBLIC_ENDPOINT_URL", "http://public-s3.example.test:9000"
+    )
+    get_s3_storage.cache_clear()
+    try:
+        org_url_resp = await client.get(
+            f"/api/v1/photos/{photo_id}", headers=org_headers
+        )
+        assert org_url_resp.status_code == 200
+        assert org_url_resp.json()["url"].startswith(
+            f"http://public-s3.example.test:9000/{test_bucket}/"
+        )
+    finally:
+        get_s3_storage.cache_clear()
