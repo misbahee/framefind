@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class EventService:
-    def __init__(self, repo=None):
+    def __init__(self, repo):
         self.repo = repo
 
     async def create_event(
@@ -155,6 +155,3 @@ class EventService:
         await self.repo.create_membership(event.id, user_id)
 
         return EventJoinResponse(message="Successfully joined event", event_id=event.id)
-
-
-event_service = EventService()

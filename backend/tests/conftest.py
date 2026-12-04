@@ -5,17 +5,20 @@ from typing import Any
 
 import boto3
 import httpx
+import jwt
 import pytest
 from botocore.config import Config as BotoConfig
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from jose import jwt
+from jwt import PyJWTError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.auth.clerk import get_token_verifier
 from app.core.base import Base
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.exceptions import AuthenticationError
 from app.events.models import Event, EventMembership  # noqa: F401
 from app.main import app
 from app.photos.models import FaceEmbedding, Photo  # noqa: F401
@@ -106,13 +109,36 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
 
 
 @pytest.fixture
-async def client(db_session: AsyncSession) -> AsyncGenerator[httpx.AsyncClient, None]:
-    """Async HTTP client bound to the FastAPI ASGI app with test DB override."""
+async def client(
+    db_session: AsyncSession,
+    rsa_keypair: dict[str, Any],
+) -> AsyncGenerator[httpx.AsyncClient, None]:
+    """Async HTTP client bound to the FastAPI ASGI app with test DB & Clerk seams."""
 
     async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:
         yield db_session
 
+    def _override_token_verifier():
+        def _verify(token: str) -> str:
+            try:
+                payload = jwt.decode(
+                    token,
+                    rsa_keypair["public_pem"],
+                    algorithms=["RS256"],
+                    options={"verify_aud": False},
+                )
+            except PyJWTError as exc:
+                raise AuthenticationError("Could not validate credentials") from exc
+
+            sub = payload.get("sub")
+            if not sub or not isinstance(sub, str):
+                raise AuthenticationError("Could not validate credentials")
+            return sub
+
+        return _verify
+
     app.dependency_overrides[get_db] = _override_get_db
+    app.dependency_overrides[get_token_verifier] = _override_token_verifier
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac

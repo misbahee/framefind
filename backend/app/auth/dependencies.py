@@ -1,40 +1,30 @@
-from fastapi import Depends, HTTPException, Request, status
-from jose import JWTError
+from typing import Annotated
+
+from app.auth.clerk import TokenVerifier, get_token_verifier
+from app.auth.service import AuthService
+from app.core.database import get_db
+from app.core.exceptions import AuthenticationError
+from app.users.models import User
+from app.users.repository import UserRepository
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import decode_access_token
-from app.core.database import get_db
-from app.users.models import User
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_auth_service(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    verify_token: Annotated[TokenVerifier, Depends(get_token_verifier)],
+) -> AuthService:
+    return AuthService(repo=UserRepository(db), verify_token=verify_token)
 
 
 async def get_current_user(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> User:
+    if credentials is None or not credentials.credentials:
+        raise AuthenticationError("Authentication credentials were not provided")
 
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-    )
-
-    token = request.cookies.get("access_token")
-
-    if token is None:
-        raise credentials_exception
-
-    try:
-        payload = decode_access_token(token)
-        user_id = payload.get("sub")
-
-        if user_id is None:
-            raise credentials_exception
-
-    except JWTError:
-        raise credentials_exception
-
-    user = await db.get(User, user_id)
-
-    if user is None:
-        raise credentials_exception
-
-    return user
+    return await service.authenticate_bearer_token(credentials.credentials)
