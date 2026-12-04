@@ -93,6 +93,27 @@ class PhotoRepository:
         )
         return list((await self.db.scalars(statement)).all())
 
+    async def delete_photo_and_sync_event_status(self, photo: Photo) -> None:
+        """Delete a Photo row (cascading FaceEmbeddings) and revert READY -> CREATED if empty."""
+        event_id = photo.event_id
+        await self.db.delete(photo)
+        await self.db.flush()
+
+        remaining_completed = await self.db.scalar(
+            select(Photo.id)
+            .where(
+                Photo.event_id == event_id,
+                Photo.processing_status == PhotoStatus.COMPLETED,
+            )
+            .limit(1)
+        )
+        if remaining_completed is None:
+            event = await self.db.get(Event, event_id)
+            if event is not None and event.status == EventStatus.READY:
+                event.status = EventStatus.CREATED
+
+        await self.db.commit()
+
 
 class PhotoWorkerRepository:
     """Synchronous data-access layer for Celery Photo processing tasks."""

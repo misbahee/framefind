@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.auth.dependencies import get_current_user
 from app.photos.dependencies import get_photo_service
@@ -82,8 +82,10 @@ async def get_photo_url(
 async def delete_photo(
     photo_id: UUID,
     current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[PhotoService, Depends(get_photo_service)],
 ):
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
+    """Delete a Photo from storage and the database (Organizer only)."""
+    await service.delete_photo(
+        photo_id=photo_id,
+        organizer_id=current_user.id,
     )

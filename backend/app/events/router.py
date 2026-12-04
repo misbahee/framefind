@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, UploadFile, status
 
 from app.auth.dependencies import get_current_user
 from app.events.dependencies import get_event_service
@@ -65,9 +65,11 @@ async def set_event_cover(
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
 ):
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
+    """Set or update an Event's cover Photo (Organizer only)."""
+    return await service.set_event_cover(
+        event_id=event_id,
+        organizer_id=current_user.id,
+        photo_id=cover_data.photo_id,
     )
 
 
@@ -77,9 +79,10 @@ async def delete_event(
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
 ):
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
+    """Delete an Event, all its S3/RustFS objects, and cascaded DB records."""
+    await service.delete_event(
+        event_id=event_id,
+        organizer_id=current_user.id,
     )
 
 

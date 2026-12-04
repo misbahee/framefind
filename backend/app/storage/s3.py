@@ -89,3 +89,28 @@ class S3Storage:
             Key=object_key,
         )
         return response["Body"].read()
+
+    def _delete_object(self, object_key: str) -> None:
+        self._internal_client.delete_object(
+            Bucket=settings.S3_BUCKET_NAME,
+            Key=object_key,
+        )
+
+    async def delete_object(self, object_key: str) -> None:
+        """Delete a single object from S3/RustFS."""
+        await asyncio.to_thread(self._delete_object, object_key)
+
+    def _delete_prefix(self, prefix: str) -> None:
+        paginator = self._internal_client.get_paginator("list_objects_v2")
+        for page in paginator.paginate(Bucket=settings.S3_BUCKET_NAME, Prefix=prefix):
+            contents = page.get("Contents", [])
+            if not contents:
+                continue
+            self._internal_client.delete_objects(
+                Bucket=settings.S3_BUCKET_NAME,
+                Delete={"Objects": [{"Key": obj["Key"]} for obj in contents]},
+            )
+
+    async def delete_prefix(self, prefix: str) -> None:
+        """Delete all objects in S3/RustFS matching the given key prefix."""
+        await asyncio.to_thread(self._delete_prefix, prefix)

@@ -194,3 +194,83 @@ def test_bucket(s3_client) -> str:
     objects = [{"Key": obj["Key"]} for obj in listed.get("Contents", [])]
     if objects:
         s3_client.delete_objects(Bucket=bucket, Delete={"Objects": objects})
+
+
+@pytest.fixture
+def upload_test_photos(client: httpx.AsyncClient):
+    """Return an async helper that presigns, uploads to RustFS, and confirms N photos."""
+
+    async def _upload(
+        event_id: str,
+        headers: dict[str, str],
+        count: int = 2,
+        prefix: str = "photo",
+    ) -> list[str]:
+        photo_ids: list[str] = []
+        for idx in range(count):
+            presign_resp = await client.post(
+                f"/api/v1/events/{event_id}/photos/presign",
+                json={
+                    "filename": f"{prefix}_{idx}.jpg",
+                    "content_type": "image/jpeg",
+                    "file_size": 16,
+                },
+                headers=headers,
+            )
+            assert presign_resp.status_code == 201
+            presign_body = presign_resp.json()
+            async with httpx.AsyncClient() as s3_http:
+                put_resp = await s3_http.put(
+                    presign_body["upload_url"],
+                    content=b"fake-jpeg-bytes!",
+                    headers={"Content-Type": "image/jpeg"},
+                )
+            assert put_resp.status_code in (200, 204)
+            confirm_resp = await client.post(
+                f"/api/v1/events/{event_id}/photos/{presign_body['photo_id']}/confirm",
+                headers=headers,
+            )
+            assert confirm_resp.status_code == 200
+            photo_ids.append(presign_body["photo_id"])
+        return photo_ids
+
+    return _upload
+
+
+@pytest.fixture
+def create_event_with_roles(client: httpx.AsyncClient, mint_clerk_jwt):
+    """Return an async helper creating an Event with Organizer, Participant, and outsider."""
+
+    async def _setup(
+        prefix: str,
+        name: str = "Test Event",
+        date: str = "2026-10-01",
+    ) -> tuple[str, dict[str, str], dict[str, str], dict[str, str]]:
+        org_headers = {
+            "Authorization": f"Bearer {mint_clerk_jwt(clerk_user_id=f'{prefix}_org')}"
+        }
+        part_headers = {
+            "Authorization": f"Bearer {mint_clerk_jwt(clerk_user_id=f'{prefix}_part')}"
+        }
+        outsider_headers = {
+            "Authorization": f"Bearer {mint_clerk_jwt(clerk_user_id=f'{prefix}_out')}"
+        }
+
+        create_resp = await client.post(
+            "/api/v1/events",
+            json={"name": name, "date": date},
+            headers=org_headers,
+        )
+        assert create_resp.status_code == 201
+        event_id = create_resp.json()["id"]
+        invitation_token = create_resp.json()["invitation_token"]
+
+        join_resp = await client.post(
+            f"/api/v1/events/{event_id}/join",
+            json={"invitation_token": invitation_token},
+            headers=part_headers,
+        )
+        assert join_resp.status_code == 200
+        return event_id, org_headers, part_headers, outsider_headers
+
+    return _setup

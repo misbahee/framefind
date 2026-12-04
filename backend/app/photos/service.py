@@ -162,3 +162,13 @@ class PhotoService:
             url=url,
             expires_in=PRESIGN_EXPIRES_IN,
         )
+
+    async def delete_photo(self, photo_id: UUID, organizer_id: UUID) -> None:
+        """Verify Organizer ownership, delete the S3 object, and purge the Photo row."""
+        photo = await self.repo.get_by_id(photo_id)
+        if photo is None:
+            raise PhotoNotFoundError("Photo not found")
+        await self._require_organizer_event(photo.event_id, organizer_id)
+
+        await self.storage.delete_object(photo.object_key)
+        await self.repo.delete_photo_and_sync_event_status(photo)

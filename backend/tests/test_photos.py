@@ -1,10 +1,14 @@
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.events.models import Event, EventStatus
 from app.photos.dependencies import get_s3_storage
+from app.photos.models import FaceEmbedding, Photo, PhotoStatus
 
 
 async def _create_event(
@@ -315,3 +319,85 @@ async def test_authorized_photo_viewing_and_presigned_get_download(
         )
     finally:
         get_s3_storage.cache_clear()
+
+
+async def _assert_photo_purged(
+    db_session: AsyncSession,
+    photo_id: str,
+) -> None:
+    db_session.expire_all()
+    assert await db_session.get(Photo, UUID(photo_id)) is None
+    emb_rows = (
+        await db_session.execute(
+            select(FaceEmbedding).where(FaceEmbedding.photo_id == UUID(photo_id))
+        )
+    ).scalars().all()
+    assert emb_rows == []
+
+
+@pytest.mark.integration
+async def test_delete_photo_purges_s3_db_and_reverts_ready_event(
+    client: httpx.AsyncClient,
+    db_session: AsyncSession,
+    test_bucket: str,
+    monkeypatch: pytest.MonkeyPatch,
+    create_event_with_roles,
+    upload_test_photos,
+) -> None:
+    """Verify Organizer photo deletion purges S3/DB and reverts READY -> CREATED when empty."""
+    monkeypatch.setattr(settings, "S3_BUCKET_NAME", test_bucket)
+    event_id, org_headers, part_headers, outsider_headers = await create_event_with_roles(
+        "user_del_photo", name="Delete Photo Event", date="2026-10-01"
+    )
+
+    # Upload and confirm two photos to RustFS
+    photo_ids = await upload_test_photos(event_id, org_headers, count=2, prefix="del")
+
+    # Mark both photos COMPLETED with FaceEmbedding rows and Event READY
+    object_keys: list[str] = []
+    for pid in photo_ids:
+        photo = await db_session.get(Photo, UUID(pid))
+        assert photo is not None
+        photo.processing_status = PhotoStatus.COMPLETED
+        object_keys.append(photo.object_key)
+        db_session.add(FaceEmbedding(photo_id=photo.id, embedding=[0.1] * 512))
+    event = await db_session.get(Event, UUID(event_id))
+    assert event is not None
+    event.status = EventStatus.READY
+    await db_session.commit()
+
+    # Non-organizers (Participant and outsider) receive 403 Forbidden
+    assert (
+        await client.delete(f"/api/v1/photos/{photo_ids[0]}", headers=part_headers)
+    ).status_code == 403
+    assert (
+        await client.delete(f"/api/v1/photos/{photo_ids[0]}", headers=outsider_headers)
+    ).status_code == 403
+
+    # Unknown photo_id returns 404 Not Found
+    assert (
+        await client.delete(f"/api/v1/photos/{uuid4()}", headers=org_headers)
+    ).status_code == 404
+
+    # Delete first photo -> 204, S3 + DB cleaned, Event stays READY (1 COMPLETED photo left)
+    del1 = await client.delete(f"/api/v1/photos/{photo_ids[0]}", headers=org_headers)
+    assert del1.status_code == 204
+
+    storage = get_s3_storage()
+    assert await storage.get_object_metadata(object_keys[0]) is None
+    assert await storage.get_object_metadata(object_keys[1]) is not None
+    await _assert_photo_purged(db_session, photo_ids[0])
+
+    event_after_1 = await client.get(f"/api/v1/events/{event_id}", headers=org_headers)
+    assert event_after_1.status_code == 200
+    assert event_after_1.json()["status"] == EventStatus.READY
+
+    # Delete second (last) photo -> 204, S3 + DB cleaned, Event reverts READY -> CREATED
+    del2 = await client.delete(f"/api/v1/photos/{photo_ids[1]}", headers=org_headers)
+    assert del2.status_code == 204
+    assert await storage.get_object_metadata(object_keys[1]) is None
+    await _assert_photo_purged(db_session, photo_ids[1])
+
+    event_after_2 = await client.get(f"/api/v1/events/{event_id}", headers=org_headers)
+    assert event_after_2.status_code == 200
+    assert event_after_2.json()["status"] == EventStatus.CREATED

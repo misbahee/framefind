@@ -8,6 +8,7 @@ from app.core.exceptions import (
     EventNotReadyError,
     InvalidInvitationError,
     InvalidSelfieError,
+    InvalidUploadError,
     NoPhotoAccessError,
     NotEventOrganizerError,
     SelfieTooLargeError,
@@ -19,13 +20,20 @@ from app.photos.face_recognition import extract_selfie_embedding
 from app.photos.models import PhotoStatus
 from app.photos.schemas import ScanResponse, SearchResponse
 from app.photos.tasks import process_photo
+from app.storage.s3 import S3Storage
 
 
 class EventService:
-    def __init__(self, repo: EventRepository):
+    def __init__(self, repo: EventRepository, storage: S3Storage):
         self.repo = repo
+        self.storage = storage
 
     def _to_response(self, event: Event, user_id: UUID) -> EventResponse:
+        cover_url = (
+            self.storage.generate_presigned_get_url(event.cover_photo.object_key)
+            if event.cover_photo_id is not None and event.cover_photo is not None
+            else None
+        )
         return EventResponse(
             id=event.id,
             name=event.name,
@@ -33,7 +41,7 @@ class EventService:
             location=event.location,
             description=event.description,
             cover_photo_id=event.cover_photo_id,
-            cover_url=None,
+            cover_url=cover_url,
             invitation_token=event.invitation_token,
             status=EventStatus(event.status),
             is_organizer=event.organizer_id == user_id,
@@ -99,6 +107,19 @@ class EventService:
 
         return EventJoinResponse(message="Successfully joined event", event_id=event.id)
 
+    async def _require_organizer_event(
+        self,
+        event_id: UUID,
+        organizer_id: UUID,
+        message: str,
+    ) -> Event:
+        event = await self.repo.get_by_id(event_id)
+        if event is None:
+            raise EventNotFoundError("Event not found")
+        if event.organizer_id != organizer_id:
+            raise NotEventOrganizerError(message)
+        return event
+
     async def scan_event_photos(
         self,
         event_id: UUID,
@@ -106,11 +127,9 @@ class EventService:
         retry_failed: bool = False,
     ) -> ScanResponse:
         """Claim PENDING (and optionally FAILED) Photos and enqueue worker tasks."""
-        event = await self.repo.get_by_id(event_id)
-        if event is None:
-            raise EventNotFoundError("Event not found")
-        if event.organizer_id != organizer_id:
-            raise NotEventOrganizerError("Only the event organizer can scan photos")
+        event = await self._require_organizer_event(
+            event_id, organizer_id, "Only the event organizer can scan photos"
+        )
 
         target_statuses: tuple[PhotoStatus, ...] = (
             (PhotoStatus.PENDING, PhotoStatus.FAILED)
@@ -157,3 +176,32 @@ class EventService:
             match_count=len(matches),
             matches=matches,
         )
+
+    async def delete_event(self, event_id: UUID, organizer_id: UUID) -> None:
+        """Verify Organizer ownership, purge S3 prefix objects, and delete the Event."""
+        event = await self._require_organizer_event(
+            event_id, organizer_id, "Only the event organizer can delete this event"
+        )
+
+        await self.storage.delete_prefix(f"events/{event_id}/")
+        await self.repo.delete(event)
+
+    async def set_event_cover(
+        self,
+        event_id: UUID,
+        organizer_id: UUID,
+        photo_id: UUID,
+    ) -> EventResponse:
+        """Set an Event's cover Photo to a confirmed Photo belonging to that Event."""
+        event = await self._require_organizer_event(
+            event_id, organizer_id, "Only the event organizer can update the cover photo"
+        )
+
+        photo = await self.repo.get_photo_for_event(event_id, photo_id)
+        if photo is None or photo.processing_status == PhotoStatus.UPLOADING:
+            raise InvalidUploadError(
+                "Cover photo must be a confirmed photo belonging to this event"
+            )
+
+        updated = await self.repo.set_cover_photo(event, photo)
+        return self._to_response(updated, organizer_id)

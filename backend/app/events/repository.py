@@ -2,6 +2,7 @@ from uuid import UUID
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.events.models import Event, EventMembership, EventStatus
 from app.events.schemas import EventCreateRequest
@@ -17,6 +18,7 @@ class EventRepository:
     def _accessible_events_query(self, user_id: UUID):
         return (
             select(Event)
+            .options(selectinload(Event.cover_photo))
             .outerjoin(
                 EventMembership,
                 (EventMembership.event_id == Event.id)
@@ -138,3 +140,29 @@ class EventRepository:
         )
         result = await self.db.scalars(statement)
         return list(result.all())
+
+    async def delete(self, event: Event) -> None:
+        """Delete an Event row and cascade its Photos, FaceEmbeddings, and Memberships."""
+        await self.db.delete(event)
+        await self.db.commit()
+
+    async def get_photo_for_event(self, event_id: UUID, photo_id: UUID) -> Photo | None:
+        """Fetch a Photo belonging to the given Event."""
+        statement = select(Photo).where(
+            Photo.id == photo_id,
+            Photo.event_id == event_id,
+        )
+        return await self.db.scalar(statement)
+
+    async def set_cover_photo(self, event: Event, photo: Photo) -> Event:
+        """Persist Event.cover_photo_id and return the Event with cover_photo loaded."""
+        event.cover_photo_id = photo.id
+        await self.db.commit()
+        statement = (
+            select(Event)
+            .options(selectinload(Event.cover_photo))
+            .where(Event.id == event.id)
+        )
+        refreshed = await self.db.scalar(statement)
+        assert refreshed is not None
+        return refreshed
