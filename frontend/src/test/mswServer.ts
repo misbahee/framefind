@@ -12,4 +12,7 @@ export const mswServer = setupServer(
   http.get('/api/v1/auth/me', () => {
     return HttpResponse.json(mockUser)
   }),
+  http.get('/api/v1/events', () => {
+    return HttpResponse.json([])
+  }),
 )

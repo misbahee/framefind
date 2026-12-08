@@ -1,16 +1,8 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { SignInPage, SignUpPage } from '@/app/pages/AuthPages'
+import { EventsHubPage } from '@/app/pages/EventsHubPage'
 import { HomePage } from '@/app/pages/HomePage'
 import { ProtectedRoute } from '@/app/routes/ProtectedRoute'
-
-function EventsHubPlaceholder() {
-    return (
-        <main className="mx-auto max-w-5xl p-8">
-            <h1 className="font-serif text-3xl font-medium">Events Hub</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Coming next in Issue #46.</p>
-        </main>
-    )
-}
 
 function InvitationPlaceholder() {
     const { token } = useParams<{ token: string }>()
@@ -28,7 +20,7 @@ export function AppRoutes() {
             <Route path="/sign-in/*" element={<SignInPage />} />
             <Route path="/sign-up/*" element={<SignUpPage />} />
             <Route element={<ProtectedRoute />}>
-                <Route path="/events" element={<EventsHubPlaceholder />} />
+                <Route path="/events" element={<EventsHubPage />} />
                 <Route path="/join/:token" element={<InvitationPlaceholder />} />
             </Route>
 

@@ -13,3 +13,4 @@ Single-context layout: one `GLOSSARY.md` at the repo root, ADRs in `docs/adr/`. 
 - Coding standards & review baseline: `CODING_STANDARDS.md`
 - v1 HTTP contracts: `docs/05-api-contracts.md`
 - Backend checks (requires local Docker Compose services on `5432`/`9000`/`6379`): `cd backend && uv run pytest -q` and `cd backend && uv run ruff check .`
+- Frontend checks: `cd frontend && pnpm test && pnpm build && pnpm lint`

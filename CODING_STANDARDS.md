@@ -1,7 +1,7 @@
 # FrameFind Coding Standards
 
 ## 1. Domain Vocabulary
-- Use the canonical terms defined in `GLOSSARY.md` (`FrameFind`, `Organizer`, `Participant`, `Event`, `Photo`, `Invitation`, `Selfie`) across code, schemas, and docs.
+- Use the canonical terms defined in `GLOSSARY.md` (`FrameFind`, `Organizer`, `Participant`, `Event`, `Photo`, `Invitation`, `Selfie`) across code, schemas, and docs. `GLOSSARY.md` is authoritative over any differing wording in Figma mocks.
 
 ## 2. Domain-Based Service Layer Architecture (Backend)
 - **Domain Packaging:** Organize backend code by domain (`auth/`, `users/`, `events/`, `photos/`, `invitations/`, `storage/`), with shared infrastructure in `core/`.
@@ -20,3 +20,8 @@
 
 ## 4. Testing
 - Test through high-level public seams (FastAPI ASGI HTTP endpoints and `process_single_photo`) against real PostgreSQL + pgvector and real RustFS rather than mocking `boto3` or SQLAlchemy.
+
+## 5. Frontend
+- Follow `docs/adr/0003-frontend-architecture-and-state-boundaries.md` (`Component -> Feature Hook (TanStack Query) -> Feature api.ts -> shared/api/client.ts`).
+- Keep all frontend tests under `frontend/src/test/` (never inside `features/` or `app/`).
+- Use `text-muted-foreground` or `text-ink-muted` for muted copy (Tailwind v4 maps `text-muted` to the `--muted` background token).

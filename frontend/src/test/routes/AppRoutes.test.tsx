@@ -2,39 +2,36 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { MemoryRouter, Navigate } from 'react-router-dom'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '@/app/routes/AppRoutes'
+import {
+  createMockAuthState,
+  resetMockAuthState,
+} from '@/test/clerkMock'
 import { mswServer, mockUser } from '@/test/mswServer'
 
-const mockAuthState = {
-  isLoaded: true,
-  isSignedIn: false,
-  userId: 'user_test_123' as string | null,
-  getToken: vi.fn<() => Promise<string | null>>(),
-  signOut: vi.fn<(opts?: { redirectUrl?: string }) => Promise<void>>(),
-}
-
-vi.mock('@clerk/react', () => ({
-  useAuth: () => mockAuthState,
-  SignIn: ({ fallbackRedirectUrl }: { fallbackRedirectUrl?: string }) =>
-    mockAuthState.isSignedIn ? (
-      <Navigate to={fallbackRedirectUrl ?? '/events'} replace />
-    ) : (
-      <div data-testid="clerk-sign-in" data-redirect={fallbackRedirectUrl ?? '/events'}>
-        Clerk SignIn
-      </div>
-    ),
-  SignUp: ({ fallbackRedirectUrl }: { fallbackRedirectUrl?: string }) =>
-    mockAuthState.isSignedIn ? (
-      <Navigate to={fallbackRedirectUrl ?? '/events'} replace />
-    ) : (
-      <div data-testid="clerk-sign-up" data-redirect={fallbackRedirectUrl ?? '/events'}>
-        Clerk SignUp
-      </div>
-    ),
-  UserButton: () => <button type="button">Account</button>,
+const { mockAuthState } = vi.hoisted(() => ({
+  mockAuthState: {
+    isLoaded: true,
+    isSignedIn: false,
+    userId: 'user_test_123' as string | null,
+    getToken: undefined as unknown as ReturnType<
+      typeof createMockAuthState
+    >['getToken'],
+    signOut: undefined as unknown as ReturnType<
+      typeof createMockAuthState
+    >['signOut'],
+  },
 }))
+
+vi.mock('@clerk/react', async () => {
+  const { createClerkMock, createMockAuthState: initAuthState } = await import(
+    '@/test/clerkMock'
+  )
+  Object.assign(mockAuthState, initAuthState(false))
+  return createClerkMock(mockAuthState)
+})
 
 function renderAt(initialEntry: string) {
   const queryClient = new QueryClient({
@@ -52,11 +49,7 @@ function renderAt(initialEntry: string) {
 
 describe('AppRoutes (#45 Foundation & Auth)', () => {
   beforeEach(() => {
-    mockAuthState.isLoaded = true
-    mockAuthState.isSignedIn = false
-    mockAuthState.userId = 'user_test_123'
-    mockAuthState.getToken.mockReset().mockResolvedValue('test-clerk-jwt')
-    mockAuthState.signOut.mockReset().mockResolvedValue(undefined)
+    resetMockAuthState(mockAuthState, false)
   })
 
   it('shows the Home Landing Page at / without calling /auth/me when signed out', () => {
@@ -113,7 +106,7 @@ describe('AppRoutes (#45 Foundation & Auth)', () => {
       expect(receivedAuthHeader).toBe('Bearer test-clerk-jwt')
     })
     expect(
-      await screen.findByRole('heading', { name: /events hub/i }),
+      await screen.findByRole('heading', { name: /all events/i }),
     ).toBeInTheDocument()
   })
 
@@ -182,7 +175,7 @@ describe('AppRoutes (#45 Foundation & Auth)', () => {
 
     await user.click(screen.getByRole('button', { name: /retry/i }))
     expect(
-      await screen.findByRole('heading', { name: /events hub/i }),
+      await screen.findByRole('heading', { name: /all events/i }),
     ).toBeInTheDocument()
   })
 

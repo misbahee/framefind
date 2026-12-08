@@ -12,6 +12,8 @@ export class ApiError extends Error {
 
 export type GetToken = () => Promise<string | null>
 
+const API_BASE = '/api/v1'
+
 export async function apiRequest<T>(
     path: string,
     getToken: GetToken,
@@ -19,6 +21,9 @@ export async function apiRequest<T>(
 ): Promise<T> {
     const token = await getToken()
     const headers = new Headers(init.headers)
+    const normalizedPath = path.startsWith(API_BASE)
+        ? path.slice(API_BASE.length)
+        : path
 
     if (token) {
         headers.set('Authorization', `Bearer ${token}`)
@@ -28,7 +33,7 @@ export async function apiRequest<T>(
         headers.set('Content-Type', 'application/json')
     }
 
-    const response = await fetch(`/api/v1${path}`, {
+    const response = await fetch(`${API_BASE}${normalizedPath}`, {
         ...init,
         headers,
     })
