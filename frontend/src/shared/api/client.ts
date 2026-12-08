@@ -1,0 +1,68 @@
+export class ApiError extends Error {
+    readonly status: number
+    readonly detail: string
+
+    constructor(status: number, detail: string) {
+        super(detail)
+        this.name = 'ApiError'
+        this.status = status
+        this.detail = detail
+    }
+}
+
+export type GetToken = () => Promise<string | null>
+
+export async function apiRequest<T>(
+    path: string,
+    getToken: GetToken,
+    init: RequestInit = {},
+): Promise<T> {
+    const token = await getToken()
+    const headers = new Headers(init.headers)
+
+    if (token) {
+        headers.set('Authorization', `Bearer ${token}`)
+    }
+
+    if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json')
+    }
+
+    const response = await fetch(`/api/v1${path}`, {
+        ...init,
+        headers,
+    })
+
+    if (!response.ok) {
+        let detail = response.statusText || 'Request failed'
+        try {
+            const data = (await response.json()) as { detail?: unknown }
+            if (typeof data.detail === 'string') {
+                detail = data.detail
+            } else if (Array.isArray(data.detail)) {
+                const messages = data.detail
+                    .map((item) =>
+                        typeof item === 'object' &&
+                        item !== null &&
+                        'msg' in item &&
+                        typeof item.msg === 'string'
+                            ? item.msg
+                            : null,
+                    )
+                    .filter((msg): msg is string => msg !== null)
+                if (messages.length > 0) {
+                    detail = messages.join('; ')
+                }
+            }
+        } catch {
+            // Non-JSON error body; keep statusText fallback.
+        }
+        throw new ApiError(response.status, detail)
+    }
+
+    if (response.status === 204) {
+        return undefined as T
+    }
+
+    return (await response.json()) as T
+}

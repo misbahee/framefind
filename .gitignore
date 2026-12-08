@@ -6,5 +6,7 @@ reference/
 learning-records/
 .pytest_cache/
 assets/
+!frontend/public/assets/
 MISSION.md
 RESOURCES.md
+.ruff_cache
