@@ -30,3 +30,26 @@ export interface EventCreateRequest {
     location?: string | null
     description?: string | null
 }
+
+export interface InvitationResponse {
+    event_id: string
+    event_name: string
+    date: string
+    location: string | null
+    description: string | null
+    already_joined: boolean
+}
+
+export interface InvitationLinkResponse {
+    invitation_token: string
+    invitation_url: string
+}
+
+export interface EventJoinRequest {
+    invitation_token: string
+}
+
+export interface EventJoinResponse {
+    message: string
+    event_id: string
+}

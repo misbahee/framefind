@@ -22,6 +22,7 @@
 - Test through high-level public seams (FastAPI ASGI HTTP endpoints and `process_single_photo`) against real PostgreSQL + pgvector and real RustFS rather than mocking `boto3` or SQLAlchemy.
 
 ## 5. Frontend
-- Follow `docs/adr/0003-frontend-architecture-and-state-boundaries.md` (`Component -> Feature Hook (TanStack Query) -> Feature api.ts -> shared/api/client.ts`).
+- Follow `docs/adr/0003-frontend-architecture-and-state-boundaries.md` (`Component -> Feature Hook (TanStack Query) -> Feature api.ts -> shared/api/client.ts`); keep feature code strictly in `features/events/` (Events, Invitations, Join) or `features/photos/` (Photos, Selfie search).
+- Build responsive layouts mobile-first across phone, tablet, and desktop breakpoints (`sm:`, `md:`, `lg:`, `xl:`) without horizontal overflow.
 - Keep all frontend tests under `frontend/src/test/` (never inside `features/` or `app/`).
 - Use `text-muted-foreground` or `text-ink-muted` for muted copy (Tailwind v4 maps `text-muted` to the `--muted` background token).

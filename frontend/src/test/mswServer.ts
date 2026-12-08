@@ -15,4 +15,14 @@ export const mswServer = setupServer(
   http.get('/api/v1/events', () => {
     return HttpResponse.json([])
   }),
+  http.get('/api/v1/invitations/:token', () => {
+    return HttpResponse.json({
+      event_id: 'evt-default',
+      event_name: 'Sample Invitation Event',
+      date: '2026-11-28',
+      location: 'Main Auditorium',
+      description: 'Sample event description',
+      already_joined: false,
+    })
+  }),
 )

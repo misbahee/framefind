@@ -229,4 +229,29 @@ describe('Events Hub (#46)', () => {
       description: 'Evening reception',
     })
   })
+
+  it('opens ShareInvitationModal from Organizer Event card share button', async () => {
+    mswServer.use(
+      http.get('/api/v1/events', () => HttpResponse.json(sampleEvents)),
+      http.get('/api/v1/events/evt-1/invitation', () =>
+        HttpResponse.json({
+          invitation_token: 'tok-1',
+          invitation_url: 'https://framefind.app/join/tok-1',
+        }),
+      ),
+    )
+
+    const user = userEvent.setup()
+    renderEventsHub()
+
+    await screen.findByText('Convocation 2026')
+    await user.click(
+      screen.getByRole('button', { name: /share convocation 2026 invitation/i }),
+    )
+
+    expect(
+      await screen.findByDisplayValue('https://framefind.app/join/tok-1'),
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('invitation-qr-code')).toBeInTheDocument()
+  })
 })

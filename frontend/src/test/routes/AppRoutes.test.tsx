@@ -115,7 +115,7 @@ describe('AppRoutes (#45 Foundation & Auth)', () => {
     renderAt('/sign-in?redirect_url=/join/invite-abc')
 
     expect(
-      await screen.findByText(/invitation: invite-abc/i),
+      await screen.findByRole('heading', { name: /sample invitation event/i }),
     ).toBeInTheDocument()
   })
 

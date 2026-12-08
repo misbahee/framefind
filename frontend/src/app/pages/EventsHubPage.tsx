@@ -7,6 +7,7 @@ import { cn } from '@/shared/utils/cn'
 import { CreateEventModal } from '@/features/events/components/CreateEventModal'
 import { EventCard } from '@/features/events/components/EventCard'
 import { EventsSidebar } from '@/features/events/components/EventsSidebar'
+import { ShareInvitationModal } from '@/features/events/components/ShareInvitationModal'
 import { useEvents } from '@/features/events/hooks'
 import { EVENT_FILTER_META, type EventFilter } from '@/features/events/types'
 
@@ -17,6 +18,7 @@ export function EventsHubPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [highlightedEventId, setHighlightedEventId] = useState<string | null>(null)
+  const [shareEventId, setShareEventId] = useState<string | null>(null)
 
   const { data: events = [], isPending, isError, error, refetch } = useEvents()
 
@@ -162,6 +164,7 @@ export function EventsHubPage() {
                 key={event.id}
                 event={event}
                 highlighted={event.id === highlightedEventId}
+                onShare={setShareEventId}
               />
             ))}
           </div>
@@ -177,6 +180,16 @@ export function EventsHubPage() {
           setHighlightedEventId(created.id)
         }}
       />
+
+      {shareEventId && (
+        <ShareInvitationModal
+          eventId={shareEventId}
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) setShareEventId(null)
+          }}
+        />
+      )}
     </div>
   )
 }

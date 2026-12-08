@@ -12,6 +12,16 @@ export class ApiError extends Error {
 
 export type GetToken = () => Promise<string | null>
 
+export function getErrorMessage(error: unknown, fallback: string): string {
+    if (error instanceof ApiError) {
+        return error.detail
+    }
+    if (error instanceof Error && error.message) {
+        return error.message
+    }
+    return fallback
+}
+
 const API_BASE = '/api/v1'
 
 export async function apiRequest<T>(
