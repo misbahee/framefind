@@ -11,7 +11,13 @@ import { useEvent, useSetEventCover } from '@/features/events/hooks'
 import { EmptyPhotosState } from '@/features/photos/components/EmptyPhotosState'
 import { PhotoGrid } from '@/features/photos/components/PhotoGrid'
 import { PhotoLightboxModal } from '@/features/photos/components/PhotoLightboxModal'
-import { useEventPhotos } from '@/features/photos/hooks'
+import { PhotoUploadDropzone } from '@/features/photos/components/PhotoUploadDropzone'
+import { UploadQueueDrawer } from '@/features/photos/components/UploadQueueDrawer'
+import {
+  useEventPhotos,
+  usePhotoUploader,
+  useTriggerEventScan,
+} from '@/features/photos/hooks'
 import { getErrorMessage } from '@/shared/api/client'
 import { Button } from '@/shared/components/ui/button'
 
@@ -34,15 +40,43 @@ export function EventWorkspacePage() {
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null)
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [isSetCoverOpen, setIsSetCoverOpen] = useState(false)
+  const [scanFeedback, setScanFeedback] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] =
     useState<WorkspaceDeleteTarget>(null)
 
   const eventQuery = useEvent(eventId)
-  const photosQuery = useEventPhotos(eventId)
-  const setCoverMutation = useSetEventCover(eventId ?? '')
-
   const event = eventQuery.data
+  const photosQuery = useEventPhotos(
+    eventId,
+    event?.status === 'PROCESSING',
+  )
+  const setCoverMutation = useSetEventCover(eventId ?? '')
+  const scanMutation = useTriggerEventScan(eventId ?? '')
+  const {
+    uploadFiles,
+    retryItem,
+    validationErrors,
+    clearValidationErrors,
+  } = usePhotoUploader(eventId ?? '')
+
   const photos = photosQuery.data ?? []
+  const pendingPhotosCount = photos.filter(
+    (photo) => photo.processing_status === 'PENDING',
+  ).length
+  const failedPhotosCount = photos.filter(
+    (photo) => photo.processing_status === 'FAILED',
+  ).length
+
+  function handleTriggerScan(retryFailed: boolean) {
+    setScanFeedback(null)
+    scanMutation.mutate(retryFailed, {
+      onSuccess: (result) => {
+        setScanFeedback(
+          `Queued ${result.queued_count} ${result.queued_count === 1 ? 'Photo' : 'Photos'} for face scanning.`,
+        )
+      },
+    })
+  }
 
   const selectedPhotoIndex = selectedPhotoId
     ? photos.findIndex((p) => p.id === selectedPhotoId)
@@ -101,6 +135,18 @@ export function EventWorkspacePage() {
         <EventWorkspaceHeader
           event={event}
           photosCount={photos.length}
+          pendingPhotosCount={pendingPhotosCount}
+          failedPhotosCount={failedPhotosCount}
+          isScanning={scanMutation.isPending}
+          scanFeedback={scanFeedback}
+          scanError={
+            scanMutation.isError
+              ? getErrorMessage(
+                  scanMutation.error,
+                  'Failed to start face scan.',
+                )
+              : null
+          }
           onShareClick={
             event.is_organizer ? () => setIsShareOpen(true) : undefined
           }
@@ -112,7 +158,21 @@ export function EventWorkspacePage() {
               ? () => setDeleteTarget({ type: 'event' })
               : undefined
           }
+          onScanClick={
+            event.is_organizer ? () => handleTriggerScan(false) : undefined
+          }
+          onRetryFailedClick={
+            event.is_organizer ? () => handleTriggerScan(true) : undefined
+          }
         />
+
+        {event.is_organizer && (
+          <PhotoUploadDropzone
+            onFilesSelected={(files) => void uploadFiles(files)}
+            validationErrors={validationErrors}
+            onDismissErrors={clearValidationErrors}
+          />
+        )}
 
         {photosQuery.isPending ? (
           <PhotoGridSkeleton />
@@ -198,6 +258,11 @@ export function EventWorkspacePage() {
             currentCoverPhotoId={event.cover_photo_id}
             open={isSetCoverOpen}
             onOpenChange={setIsSetCoverOpen}
+          />
+
+          <UploadQueueDrawer
+            eventId={event.id}
+            onRetryItem={(itemId) => void retryItem(itemId)}
           />
         </>
       )}

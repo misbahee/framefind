@@ -89,6 +89,8 @@ export function useEvent(eventId: string | undefined) {
         queryFn: () => fetchEvent(eventId!, getToken),
         enabled: Boolean(isLoaded && isSignedIn && eventId),
         retry: false,
+        refetchInterval: (query) =>
+            query.state.data?.status === 'PROCESSING' ? 4000 : false,
     })
 }
 

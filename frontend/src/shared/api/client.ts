@@ -81,3 +81,20 @@ export async function apiRequest<T>(
 
     return (await response.json()) as T
 }
+
+export async function uploadFileToPresignedUrl(
+    uploadUrl: string,
+    file: File,
+): Promise<void> {
+    const response = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': file.type || 'application/octet-stream',
+        },
+        body: file,
+    })
+
+    if (!response.ok) {
+        throw new Error(`Upload failed with status ${response.status}`)
+    }
+}

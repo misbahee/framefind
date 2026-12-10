@@ -4,8 +4,10 @@ import {
   Camera,
   ImagePlus,
   MapPin,
+  RotateCw,
   ScanFace,
   Share2,
+  Sparkles,
   Trash2,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -18,17 +20,31 @@ import type { EventResponse } from '../types'
 interface EventWorkspaceHeaderProps {
   event: EventResponse
   photosCount: number
+  pendingPhotosCount?: number
+  failedPhotosCount?: number
+  isScanning?: boolean
+  scanFeedback?: string | null
+  scanError?: string | null
   onShareClick?: () => void
   onSetCoverClick?: () => void
   onDeleteEventClick?: () => void
+  onScanClick?: () => void
+  onRetryFailedClick?: () => void
 }
 
 export function EventWorkspaceHeader({
   event,
   photosCount,
+  pendingPhotosCount = 0,
+  failedPhotosCount = 0,
+  isScanning = false,
+  scanFeedback,
+  scanError,
   onShareClick,
   onSetCoverClick,
   onDeleteEventClick,
+  onScanClick,
+  onRetryFailedClick,
 }: EventWorkspaceHeaderProps) {
   return (
     <div className="flex flex-col gap-6">
@@ -101,6 +117,31 @@ export function EventWorkspaceHeader({
 
           {event.is_organizer && (
             <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
+              {onScanClick && (
+                <Button
+                  type="button"
+                  disabled={isScanning || pendingPhotosCount === 0}
+                  onClick={onScanClick}
+                  className="h-9 gap-1.5 bg-primary text-white hover:bg-primary-hover disabled:opacity-50"
+                >
+                  <Sparkles className="size-4" aria-hidden="true" />
+                  {isScanning ? 'Starting Scan...' : 'Start Scanning'}
+                </Button>
+              )}
+
+              {onRetryFailedClick && failedPhotosCount > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isScanning}
+                  onClick={onRetryFailedClick}
+                  className="h-9 gap-1.5 border-hairline bg-surface text-ink-strong hover:bg-[#ebe8e3]"
+                >
+                  <RotateCw className="size-4" aria-hidden="true" />
+                  Retry Failed ({failedPhotosCount})
+                </Button>
+              )}
+
               {onShareClick && (
                 <Button
                   type="button"
@@ -140,6 +181,24 @@ export function EventWorkspaceHeader({
             </div>
           )}
         </div>
+
+        {scanFeedback && (
+          <p
+            role="status"
+            className="mt-4 rounded-lg border border-hairline bg-surface px-3.5 py-2 text-xs font-medium text-ink-strong"
+          >
+            {scanFeedback}
+          </p>
+        )}
+
+        {scanError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-lg border border-destructive/30 bg-failed-bg px-3.5 py-2 text-xs font-medium text-destructive"
+          >
+            {scanError}
+          </p>
+        )}
       </section>
 
       <section className="flex flex-col justify-between gap-4 rounded-xl border border-hairline bg-surface-elevated p-4 sm:flex-row sm:items-center sm:p-5">

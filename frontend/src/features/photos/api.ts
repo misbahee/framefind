@@ -1,5 +1,11 @@
 import { apiRequest, type GetToken } from '@/shared/api/client'
-import type { PhotoResponse, PhotoUrlResponse } from './types'
+import type {
+    PhotoPresignRequest,
+    PhotoPresignResponse,
+    PhotoResponse,
+    PhotoUrlResponse,
+    ScanResponse,
+} from './types'
 
 export function fetchEventPhotos(
     eventId: string,
@@ -30,6 +36,50 @@ export function deletePhoto(
         getToken,
         {
             method: 'DELETE',
+        },
+    )
+}
+
+export function presignPhotoUpload(
+    eventId: string,
+    payload: PhotoPresignRequest,
+    getToken: GetToken,
+): Promise<PhotoPresignResponse> {
+    return apiRequest<PhotoPresignResponse>(
+        `/events/${encodeURIComponent(eventId)}/photos/presign`,
+        getToken,
+        {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        },
+    )
+}
+
+export function confirmPhotoUpload(
+    eventId: string,
+    photoId: string,
+    getToken: GetToken,
+): Promise<PhotoResponse> {
+    return apiRequest<PhotoResponse>(
+        `/events/${encodeURIComponent(eventId)}/photos/${encodeURIComponent(photoId)}/confirm`,
+        getToken,
+        {
+            method: 'POST',
+        },
+    )
+}
+
+export function triggerEventScan(
+    eventId: string,
+    retryFailed: boolean,
+    getToken: GetToken,
+): Promise<ScanResponse> {
+    const query = retryFailed ? '?retry_failed=true' : ''
+    return apiRequest<ScanResponse>(
+        `/events/${encodeURIComponent(eventId)}/scan${query}`,
+        getToken,
+        {
+            method: 'POST',
         },
     )
 }
