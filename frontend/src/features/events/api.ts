@@ -1,5 +1,6 @@
 import { apiRequest, type GetToken } from '@/shared/api/client'
 import type {
+    EventCoverRequest,
     EventCreateRequest,
     EventJoinRequest,
     EventJoinResponse,
@@ -54,5 +55,43 @@ export function fetchEventInvitationLink(
     return apiRequest<InvitationLinkResponse>(
         `/events/${encodeURIComponent(eventId)}/invitation`,
         getToken,
+    )
+}
+
+export function fetchEvent(
+    eventId: string,
+    getToken: GetToken,
+): Promise<EventResponse> {
+    return apiRequest<EventResponse>(
+        `/events/${encodeURIComponent(eventId)}`,
+        getToken,
+    )
+}
+
+export function setEventCover(
+    eventId: string,
+    payload: EventCoverRequest,
+    getToken: GetToken,
+): Promise<EventResponse> {
+    return apiRequest<EventResponse>(
+        `/events/${encodeURIComponent(eventId)}/cover`,
+        getToken,
+        {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+        },
+    )
+}
+
+export function deleteEvent(
+    eventId: string,
+    getToken: GetToken,
+): Promise<void> {
+    return apiRequest<void>(
+        `/events/${encodeURIComponent(eventId)}`,
+        getToken,
+        {
+            method: 'DELETE',
+        },
     )
 }

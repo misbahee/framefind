@@ -53,3 +53,7 @@ export interface EventJoinResponse {
     message: string
     event_id: string
 }
+
+export interface EventCoverRequest {
+    photo_id: string
+}
