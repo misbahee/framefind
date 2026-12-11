@@ -1,9 +1,11 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.v1.router import v1_router
+from app.core.config import settings
 from app.core.exceptions import (
     AuthenticationError,
     DomainError,
@@ -20,6 +22,7 @@ from app.core.exceptions import (
     SelfieTooLargeError,
     StorageObjectMissingError,
 )
+from app.core.health import health_router
 from app.photos.face_recognition import face_recognition_service
 
 EXCEPTION_STATUS_MAP: dict[type[DomainError], int] = {
@@ -49,13 +52,30 @@ async def lifespan(app: FastAPI):
     app.state.face_recognition = None
 
 
-app = FastAPI(lifespan=lifespan)
-
-
-@app.exception_handler(DomainError)
 async def domain_error_handler(request: Request, exc: DomainError) -> JSONResponse:
+    """Map domain exceptions to their configured HTTP status responses."""
     status_code = EXCEPTION_STATUS_MAP.get(type(exc), status.HTTP_400_BAD_REQUEST)
     return JSONResponse(status_code=status_code, content={"detail": exc.message})
 
 
-app.include_router(v1_router, prefix="/api")
+def create_app(cors_origins: list[str] | None = None) -> FastAPI:
+    """Create and configure the FastAPI application instance."""
+    application = FastAPI(lifespan=lifespan)
+
+    origins = settings.cors_origins_list if cors_origins is None else cors_origins
+    if origins:
+        application.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+
+    application.add_exception_handler(DomainError, domain_error_handler)
+    application.include_router(health_router)
+    application.include_router(v1_router, prefix="/api")
+    return application
+
+
+app = create_app()
