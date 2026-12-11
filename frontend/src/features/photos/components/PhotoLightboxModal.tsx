@@ -16,14 +16,24 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog'
 import { usePhoto } from '../hooks'
-import type { PhotoResponse } from '../types'
+import type { PhotoStatus } from '../types'
+
+export interface LightboxPhoto {
+  id: string
+  filename: string
+  url: string
+  mime_type?: string
+  file_size?: number
+  processing_status?: PhotoStatus
+}
 
 interface PhotoLightboxModalProps {
-  photo: PhotoResponse | null
+  photo: LightboxPhoto | null
   open: boolean
   onOpenChange: (open: boolean) => void
   isOrganizer: boolean
   isCover: boolean
+  subtitle?: string
   onSetCover?: (photoId: string) => void
   isSettingCover?: boolean
   setCoverError?: string | null
@@ -48,6 +58,7 @@ export function PhotoLightboxModal({
   onOpenChange,
   isOrganizer,
   isCover,
+  subtitle,
   onSetCover,
   isSettingCover = false,
   setCoverError = null,
@@ -120,9 +131,14 @@ export function PhotoLightboxModal({
                 <DialogDescription className="mt-1 truncate text-sm font-medium text-ink-strong">
                   {filename}
                 </DialogDescription>
+                {subtitle && (
+                  <p className="mt-1 text-xs font-medium text-primary">
+                    {subtitle}
+                  </p>
+                )}
               </div>
 
-              {photo && (
+              {photo?.processing_status && (
                 <div>
                   <StatusPill status={photo.processing_status} />
                 </div>
@@ -134,7 +150,7 @@ export function PhotoLightboxModal({
                   {mimeType}
                 </dd>
 
-                {photo && (
+                {typeof photo?.file_size === 'number' && (
                   <>
                     <dt className="text-ink-muted">Size</dt>
                     <dd className="text-right font-medium text-ink-strong">

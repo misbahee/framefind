@@ -4,6 +4,8 @@ import { EventsHubPage } from '@/app/pages/EventsHubPage'
 import { EventWorkspacePage } from '@/app/pages/EventWorkspacePage'
 import { HomePage } from '@/app/pages/HomePage'
 import { JoinInvitationPage } from '@/app/pages/JoinInvitationPage'
+import { MatchedMomentsPage } from '@/app/pages/MatchedMomentsPage'
+import { SelfieSearchPage } from '@/app/pages/SelfieSearchPage'
 import { ProtectedRoute } from '@/app/routes/ProtectedRoute'
 
 export function AppRoutes() {
@@ -15,6 +17,8 @@ export function AppRoutes() {
             <Route element={<ProtectedRoute />}>
                 <Route path="/events" element={<EventsHubPage />} />
                 <Route path="/events/:eventId" element={<EventWorkspacePage />} />
+                <Route path="/events/:eventId/search" element={<SelfieSearchPage />} />
+                <Route path="/events/:eventId/matches" element={<MatchedMomentsPage />} />
                 <Route path="/join/:token" element={<JoinInvitationPage />} />
             </Route>
 

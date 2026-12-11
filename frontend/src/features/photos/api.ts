@@ -9,6 +9,7 @@ import type {
     PhotoResponse,
     PhotoUrlResponse,
     ScanResponse,
+    SearchResponse,
 } from './types'
 
 export function fetchEventPhotos(
@@ -62,8 +63,9 @@ export function presignPhotoUpload(
 export function uploadPhotoToPresignedUrl(
     uploadUrl: string,
     file: File,
+    contentType?: string,
 ): Promise<void> {
-    return uploadFileToPresignedUrl(uploadUrl, file)
+    return uploadFileToPresignedUrl(uploadUrl, file, contentType)
 }
 
 export function confirmPhotoUpload(
@@ -91,6 +93,24 @@ export function triggerEventScan(
         getToken,
         {
             method: 'POST',
+        },
+    )
+}
+
+export function searchEventPhotos(
+    eventId: string,
+    file: File,
+    getToken: GetToken,
+): Promise<SearchResponse> {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    return apiRequest<SearchResponse>(
+        `/events/${encodeURIComponent(eventId)}/search`,
+        getToken,
+        {
+            method: 'POST',
+            body: formData,
         },
     )
 }

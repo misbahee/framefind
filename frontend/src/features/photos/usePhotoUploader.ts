@@ -10,6 +10,7 @@ import {
 import { invalidateEventQueries } from './hooks'
 import {
   MAX_PHOTO_FILE_SIZE_BYTES,
+  resolvePhotoMimeType,
   SUPPORTED_PHOTO_MIME_TYPES,
   type SupportedPhotoMimeType,
 } from './types'
@@ -22,15 +23,6 @@ import {
 export interface RejectedUploadFile {
   filename: string
   reason: string
-}
-
-function resolvePhotoMimeType(file: File): string {
-  if (file.type) return file.type
-  const lower = file.name.toLowerCase()
-  if (lower.endsWith('.heic') || lower.endsWith('.heif')) {
-    return 'image/heic'
-  }
-  return ''
 }
 
 export function validatePhotoFiles(files: File[]): {
@@ -109,7 +101,11 @@ export function usePhotoUploader(eventId: string) {
             status: 'uploading',
           })
 
-          await uploadPhotoToPresignedUrl(presign.upload_url, item.file)
+          await uploadPhotoToPresignedUrl(
+            presign.upload_url,
+            item.file,
+            contentType,
+          )
         }
 
         step = 'confirm'

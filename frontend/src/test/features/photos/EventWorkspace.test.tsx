@@ -170,13 +170,10 @@ describe('EventWorkspace (#48)', () => {
       screen.queryByRole('button', { name: /delete event/i }),
     ).not.toBeInTheDocument()
 
-    const searchBtn = screen.getByRole('button', {
+    const searchLink = screen.getByRole('link', {
       name: /search with selfie/i,
     })
-    expect(searchBtn).toBeDisabled()
-    expect(
-      screen.getByText(/selfie search is coming soon/i),
-    ).toBeInTheDocument()
+    expect(searchLink).toHaveAttribute('href', '/events/evt-1/search')
   })
 
   it('shows empty state when Event has 0 Photos', async () => {

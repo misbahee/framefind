@@ -215,19 +215,15 @@ export function EventWorkspaceHeader({
               Take or upload an ephemeral Selfie to locate your
               moments—processed strictly in memory, never stored.
             </p>
-            <p className="mt-1 text-xs font-medium text-ink-muted">
-              Selfie search is coming soon.
-            </p>
           </div>
         </div>
 
-        <Button
-          type="button"
-          disabled
-          className="h-10 shrink-0 rounded-lg bg-primary px-5 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50"
+        <Link
+          to={`/events/${event.id}/search`}
+          className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
         >
           Search with Selfie →
-        </Button>
+        </Link>
       </section>
     </div>
   )

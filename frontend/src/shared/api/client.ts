@@ -85,11 +85,12 @@ export async function apiRequest<T>(
 export async function uploadFileToPresignedUrl(
     uploadUrl: string,
     file: File,
+    contentType?: string,
 ): Promise<void> {
     const response = await fetch(uploadUrl, {
         method: 'PUT',
         headers: {
-            'Content-Type': file.type || 'application/octet-stream',
+            'Content-Type': contentType || file.type || 'application/octet-stream',
         },
         body: file,
     })

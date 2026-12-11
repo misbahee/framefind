@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { useAuth } from '@clerk/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ApiError } from '@/shared/api/client'
 import {
     deletePhoto,
     fetchEventPhotos,
     fetchPhoto,
+    searchEventPhotos,
     triggerEventScan,
 } from './api'
+import { useSearchStore } from './searchStore'
 import type { PhotoResponse } from './types'
 
 export function useEventPhotos(
@@ -99,5 +102,23 @@ export function useTriggerEventScan(eventId: string) {
         mutationFn: (retryFailed: boolean = false) =>
             triggerEventScan(eventId, retryFailed, getToken),
         onSuccess: () => invalidateEventQueries(queryClient, eventId),
+    })
+}
+
+export function useSelfieSearch(eventId: string) {
+    const { getToken } = useAuth()
+    const queryClient = useQueryClient()
+    const setSearchResult = useSearchStore((state) => state.setSearchResult)
+
+    return useMutation({
+        mutationFn: (file: File) => searchEventPhotos(eventId, file, getToken),
+        onSuccess: (result) => {
+            setSearchResult(eventId, result)
+        },
+        onError: (error) => {
+            if (error instanceof ApiError && error.status === 409) {
+                void queryClient.invalidateQueries({ queryKey: ['event', eventId] })
+            }
+        },
     })
 }
