@@ -1,0 +1,34 @@
+# --- Stage 1: Builder ---
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS builder
+
+WORKDIR /app
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-install-project --no-dev
+
+# Pre-cache InsightFace buffalo_l weights so runtime does not download on startup.
+RUN /app/.venv/bin/python -c "from insightface.app import FaceAnalysis; FaceAnalysis(name='buffalo_l')" \
+    && rm -f /root/.insightface/models/*.zip
+
+# --- Stage 2: Hugging Face Spaces Runtime ---
+FROM python:3.12-slim-bookworm
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends redis-server \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -m -u 1000 user
+
+WORKDIR /app
+
+COPY --from=builder --chown=1000:1000 /app/.venv /app/.venv
+COPY --from=builder --chown=1000:1000 /root/.insightface /home/user/.insightface
+COPY --chown=1000:1000 . .
+COPY --chmod=755 --chown=1000:1000 start-hf.sh /app/start-hf.sh
+
+ENV PATH="/app/.venv/bin:$PATH" \
+    HOME=/home/user
+
+USER 1000
+EXPOSE 7860
+
+CMD ["/app/start-hf.sh"]
