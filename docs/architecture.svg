@@ -1,0 +1,265 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 860" width="1280" height="860" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 24px; font-weight: 700; fill: #1c1917; letter-spacing: -0.02em; }
+      .subtitle { font-size: 13px; font-weight: 500; fill: #57534e; }
+      .zone-title { font-size: 12px; font-weight: 700; fill: #4a3728; letter-spacing: 0.08em; text-transform: uppercase; }
+      .box-title { font-size: 14px; font-weight: 700; fill: #1c1917; }
+      .box-sub { font-size: 11.5px; font-weight: 500; fill: #57534e; }
+      .badge-text { font-size: 10.5px; font-weight: 600; fill: #4a3728; }
+      .step-label { font-size: 11px; font-weight: 600; fill: #292524; }
+      .step-label-muted { font-size: 10.5px; font-weight: 500; fill: #57534e; }
+      .code-text { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; fill: #292524; }
+      .pill-bg { fill: #f5f0eb; stroke: #d6ccc2; stroke-width: 1; rx: 6; }
+    </style>
+
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#4a3728"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0d9488"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#d97706"/>
+    </marker>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1c1917" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1280" height="860" fill="#faf9f7" rx="12"/>
+
+  <!-- Header -->
+  <text x="40" y="46" class="title">FrameFind — System Architecture</text>
+  <text x="40" y="68" class="subtitle">Direct-to-S3 Photo Ingestion, Async InsightFace Indexing, and Ephemeral RAM-Only Selfie Search</text>
+
+  <!-- Legend -->
+  <g transform="translate(835, 30)">
+    <rect x="0" y="0" width="405" height="38" rx="8" fill="#ffffff" stroke="#e7e5e4" stroke-width="1"/>
+    <line x1="16" y1="19" x2="40" y2="19" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+    <text x="48" y="23" class="step-label">Upload &amp; Storage</text>
+    <line x1="160" y1="19" x2="184" y2="19" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+    <text x="192" y="23" class="step-label">Async Indexing</text>
+    <line x1="292" y1="19" x2="316" y2="19" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
+    <text x="324" y="23" class="step-label">Selfie Search</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- TOP SECTION: SYSTEM TOPOLOGY                                           -->
+  <!-- ====================================================================== -->
+  <rect x="32" y="88" width="1216" height="440" rx="14" fill="#ffffff" stroke="#e7e5e4" stroke-width="1.5"/>
+  <text x="52" y="114" class="zone-title">System Topology &amp; Request Flows</text>
+
+  <!-- Clerk Auth (Top Left) -->
+  <g filter="url(#shadow)">
+    <rect x="56" y="136" width="190" height="72" rx="10" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"/>
+    <text x="151" y="166" text-anchor="middle" class="box-title">Clerk Auth</text>
+    <text x="151" y="185" text-anchor="middle" class="box-sub">OAuth / JWT + JWKS Verification</text>
+  </g>
+
+  <!-- Organizer & Participant -->
+  <g filter="url(#shadow)">
+    <rect x="56" y="254" width="190" height="84" rx="10" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
+    <text x="151" y="284" text-anchor="middle" class="box-title">Organizer &amp; Guest</text>
+    <text x="151" y="303" text-anchor="middle" class="box-sub">Upload Event Photos</text>
+    <text x="151" y="320" text-anchor="middle" class="box-sub">Capture / Upload Live Selfie</text>
+  </g>
+
+  <!-- React Frontend -->
+  <g filter="url(#shadow)">
+    <rect x="320" y="238" width="230" height="116" rx="10" fill="#ffffff" stroke="#4a3728" stroke-width="2"/>
+    <rect x="320" y="238" width="230" height="28" rx="10" fill="#4a3728"/>
+    <rect x="320" y="256" width="230" height="10" fill="#4a3728"/>
+    <text x="435" y="257" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">React 19 + Vite Frontend</text>
+    <text x="435" y="286" text-anchor="middle" class="box-sub">TanStack Query (Server State)</text>
+    <text x="435" y="304" text-anchor="middle" class="box-sub">Zustand (Ephemeral Selfie Matches)</text>
+    <text x="435" y="322" text-anchor="middle" class="box-sub">Concurrent Upload Queue + Polling</text>
+    <text x="435" y="340" text-anchor="middle" class="box-sub">Tailwind CSS + Clerk SDK</text>
+  </g>
+
+  <!-- S3 / RustFS Object Storage -->
+  <g filter="url(#shadow)">
+    <rect x="640" y="120" width="250" height="94" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+    <text x="765" y="148" text-anchor="middle" class="box-title">S3 / RustFS Object Storage</text>
+    <text x="765" y="167" text-anchor="middle" class="box-sub">Original Event Photos &amp; Covers</text>
+    <text x="765" y="185" text-anchor="middle" class="box-sub">Presigned PUT (Direct Upload)</text>
+    <text x="765" y="202" text-anchor="middle" class="box-sub">Presigned GET (Authorized Retrieval)</text>
+  </g>
+
+  <!-- FastAPI Backend -->
+  <g filter="url(#shadow)">
+    <rect x="640" y="254" width="236" height="114" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+    <text x="758" y="282" text-anchor="middle" class="box-title">FastAPI Backend (REST API)</text>
+    <text x="758" y="302" text-anchor="middle" class="box-sub">Presigned URLs &amp; Upload Confirm</text>
+    <text x="758" y="320" text-anchor="middle" class="box-sub">Event &amp; Invite Management</text>
+    <text x="758" y="338" text-anchor="middle" class="box-sub">In-Memory Selfie Search Endpoint</text>
+    <text x="758" y="355" text-anchor="middle" class="box-sub">JWT Auth via Clerk JWKS</text>
+  </g>
+
+  <!-- Valkey / Redis Queue -->
+  <g filter="url(#shadow)">
+    <rect x="640" y="418" width="236" height="82" rx="10" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5"/>
+    <text x="758" y="448" text-anchor="middle" class="box-title">Valkey (Redis-Compatible)</text>
+    <text x="758" y="468" text-anchor="middle" class="box-sub">Celery Message Broker &amp; Task Queue</text>
+    <text x="758" y="485" text-anchor="middle" class="box-sub">Queues process_photo(photo_id)</text>
+  </g>
+
+  <!-- Celery Worker + InsightFace -->
+  <g filter="url(#shadow)">
+    <rect x="990" y="254" width="236" height="114" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+    <text x="1108" y="282" text-anchor="middle" class="box-title">Celery Worker</text>
+    <text x="1108" y="302" text-anchor="middle" class="box-sub">Downloads Photo from S3 / RustFS</text>
+    <text x="1108" y="320" text-anchor="middle" class="box-sub">InsightFace buffalo_l (CPU)</text>
+    <text x="1108" y="338" text-anchor="middle" class="box-sub">SCRFD + ArcFace 512-d Vectors</text>
+    <text x="1108" y="355" text-anchor="middle" class="box-sub">Updates Photo Status (COMPLETED)</text>
+  </g>
+
+  <!-- PostgreSQL + pgvector -->
+  <g filter="url(#shadow)">
+    <rect x="990" y="408" width="236" height="98" rx="10" fill="#ecfeff" stroke="#67e8f9" stroke-width="1.5"/>
+    <text x="1108" y="436" text-anchor="middle" class="box-title">PostgreSQL + pgvector</text>
+    <text x="1108" y="456" text-anchor="middle" class="box-sub">Users, Events, Photos Metadata</text>
+    <text x="1108" y="474" text-anchor="middle" class="box-sub">face_embeddings vector(512)</text>
+    <text x="1108" y="492" text-anchor="middle" class="box-sub">HNSW Cosine Index (&lt;=&gt;)</text>
+  </g>
+
+  <!-- Arrows: System Topology -->
+  <!-- Clerk -> Frontend -->
+  <path d="M 246 172 L 435 172 L 435 234" fill="none" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <text x="340" y="164" text-anchor="middle" class="step-label-muted">Auth Token (JWT)</text>
+
+  <!-- User -> Frontend -->
+  <line x1="246" y1="296" x2="316" y2="296" stroke="#4a3728" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Frontend -> S3 (Direct PUT & Presigned GET) -->
+  <path d="M 485 238 L 485 167 L 635 167" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="560" y="158" text-anchor="middle" class="step-label" fill="#1d4ed8">2. Direct PUT / GET</text>
+
+  <!-- Frontend <-> FastAPI -->
+  <line x1="550" y1="284" x2="635" y2="284" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="592" y="276" text-anchor="middle" class="step-label">1. Presign</text>
+  <line x1="550" y1="306" x2="635" y2="306" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="592" y="321" text-anchor="middle" class="step-label">3. Confirm</text>
+
+  <!-- Frontend <-> FastAPI (Selfie Search) -->
+  <line x1="550" y1="340" x2="635" y2="340" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <text x="592" y="356" text-anchor="middle" class="step-label" fill="#0f766e">Selfie Search</text>
+
+  <!-- FastAPI -> Valkey -->
+  <line x1="758" y1="368" x2="758" y2="413" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="768" y="395" class="step-label">4. Queue Task</text>
+
+  <!-- Valkey -> Celery Worker -->
+  <path d="M 876 456 L 954 456 L 954 315 L 985 315" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="945" y="388" text-anchor="middle" class="step-label" transform="rotate(-90 945 388)">5. Consume</text>
+
+  <!-- S3 -> Celery Worker -->
+  <path d="M 890 167 L 1108 167 L 1108 249" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="1005" y="158" text-anchor="middle" class="step-label">6. Download Original Photo</text>
+
+  <!-- Celery Worker -> Postgres -->
+  <line x1="1108" y1="368" x2="1108" y2="403" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="1117" y="390" class="step-label">7. Store Vectors</text>
+
+  <!-- FastAPI <-> Postgres (Metadata + Vector Search) -->
+  <path d="M 876 342 L 912 342 L 912 478 L 985 478" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <text x="932" y="332" text-anchor="middle" class="step-label" fill="#0f766e">Cosine Search</text>
+
+  <!-- ====================================================================== -->
+  <!-- BOTTOM LEFT: INGESTION & FACE INDEXING PIPELINE                        -->
+  <!-- ====================================================================== -->
+  <rect x="32" y="546" width="596" height="282" rx="14" fill="#ffffff" stroke="#e7e5e4" stroke-width="1.5"/>
+  <text x="52" y="574" class="zone-title">Ingestion &amp; Face Indexing Pipeline (Celery Worker)</text>
+
+  <!-- Step 1 -->
+  <rect x="52" y="596" width="120" height="92" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+  <text x="112" y="622" text-anchor="middle" class="box-title">In-Memory</text>
+  <text x="112" y="640" text-anchor="middle" class="box-title">Decode</text>
+  <text x="112" y="660" text-anchor="middle" class="box-sub">Pillow / HEIF</text>
+  <text x="112" y="676" text-anchor="middle" class="box-sub">EXIF Transpose</text>
+
+  <line x1="172" y1="642" x2="196" y2="642" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <!-- Step 2 -->
+  <rect x="200" y="596" width="124" height="92" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+  <text x="262" y="622" text-anchor="middle" class="box-title">SCRFD</text>
+  <text x="262" y="640" text-anchor="middle" class="box-title">Detector</text>
+  <text x="262" y="660" text-anchor="middle" class="box-sub">640x640 Multi-scale</text>
+  <text x="262" y="676" text-anchor="middle" class="box-sub">Detects N Faces</text>
+
+  <line x1="324" y1="642" x2="348" y2="642" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <!-- Step 3 -->
+  <rect x="352" y="596" width="124" height="92" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+  <text x="414" y="622" text-anchor="middle" class="box-title">5-Landmark</text>
+  <text x="414" y="640" text-anchor="middle" class="box-title">Alignment</text>
+  <text x="414" y="660" text-anchor="middle" class="box-sub">Affine Transform</text>
+  <text x="414" y="676" text-anchor="middle" class="box-sub">112x112 Crop</text>
+
+  <line x1="476" y1="642" x2="500" y2="642" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <!-- Step 4 -->
+  <rect x="504" y="596" width="104" height="92" rx="8" fill="#ecfeff" stroke="#67e8f9" stroke-width="1.5"/>
+  <text x="556" y="622" text-anchor="middle" class="box-title">ArcFace</text>
+  <text x="556" y="640" text-anchor="middle" class="box-title">ResNet-50</text>
+  <text x="556" y="660" text-anchor="middle" class="box-sub">512-d Float32</text>
+  <text x="556" y="676" text-anchor="middle" class="box-sub">→ pgvector</text>
+
+  <!-- Pipeline Note -->
+  <rect x="52" y="708" width="556" height="100" rx="8" fill="#faf9f7" stroke="#e7e5e4" stroke-width="1"/>
+  <text x="68" y="732" class="box-title">PostgreSQL face_embeddings</text>
+  <text x="68" y="754" class="code-text">• photo_id (FK → photos.id, CASCADE DELETE)</text>
+  <text x="68" y="772" class="code-text">• embedding vector(512)  —  L2-normalized ArcFace feature vector</text>
+  <text x="68" y="790" class="code-text">• HNSW Cosine Index (&lt;=&gt;)  —  photo status: PENDING → PROCESSING → COMPLETED</text>
+
+  <!-- ====================================================================== -->
+  <!-- BOTTOM RIGHT: EPHEMERAL SELFIE SEARCH PIPELINE                         -->
+  <!-- ====================================================================== -->
+  <rect x="652" y="546" width="596" height="282" rx="14" fill="#ffffff" stroke="#e7e5e4" stroke-width="1.5"/>
+  <text x="672" y="574" class="zone-title">Ephemeral Selfie Search Pipeline (Zero Biometric Persistence)</text>
+
+  <!-- Step 1 -->
+  <rect x="672" y="596" width="124" height="92" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.5"/>
+  <text x="734" y="622" text-anchor="middle" class="box-title">Guest Selfie</text>
+  <text x="734" y="640" text-anchor="middle" class="box-sub">RAM Stream Only</text>
+  <text x="734" y="658" text-anchor="middle" class="box-sub">Never Written</text>
+  <text x="734" y="674" text-anchor="middle" class="box-sub">to Disk or DB</text>
+
+  <line x1="796" y1="642" x2="820" y2="642" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+  <!-- Step 2 -->
+  <rect x="824" y="596" width="128" height="92" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.5"/>
+  <text x="888" y="622" text-anchor="middle" class="box-title">Single-Face</text>
+  <text x="888" y="640" text-anchor="middle" class="box-title">Validation</text>
+  <text x="888" y="660" text-anchor="middle" class="box-sub">SCRFD + ArcFace</text>
+  <text x="888" y="676" text-anchor="middle" class="box-sub">1 Face Required</text>
+
+  <line x1="952" y1="642" x2="976" y2="642" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+  <!-- Step 3 -->
+  <rect x="980" y="596" width="120" height="92" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.5"/>
+  <text x="1040" y="622" text-anchor="middle" class="box-title">Transient</text>
+  <text x="1040" y="640" text-anchor="middle" class="box-title">512-d Vector</text>
+  <text x="1040" y="660" text-anchor="middle" class="box-sub">Cosine Search</text>
+  <text x="1040" y="676" text-anchor="middle" class="box-sub">Discarded After</text>
+
+  <line x1="1100" y1="642" x2="1124" y2="642" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+  <!-- Step 4 -->
+  <rect x="1128" y="596" width="100" height="92" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="1178" y="622" text-anchor="middle" class="box-title">Presigned</text>
+  <text x="1178" y="640" text-anchor="middle" class="box-title">Matches</text>
+  <text x="1178" y="660" text-anchor="middle" class="box-sub">S3 / RustFS</text>
+  <text x="1178" y="676" text-anchor="middle" class="box-sub">Zustand RAM</text>
+
+  <!-- Query SQL Box -->
+  <rect x="672" y="708" width="556" height="100" rx="8" fill="#faf9f7" stroke="#e7e5e4" stroke-width="1"/>
+  <text x="688" y="732" class="box-title">pgvector Similarity Retrieval</text>
+  <text x="688" y="754" class="code-text">WHERE photos.event_id = :event_id AND photos.status = 'COMPLETED'</text>
+  <text x="688" y="772" class="code-text">  AND (1 - (face_embeddings.embedding &lt;=&gt; :query)) &gt;= 0.30</text>
+  <text x="688" y="790" class="code-text">ORDER BY similarity DESC  →  Returns Presigned S3/RustFS URLs</text>
+</svg>
