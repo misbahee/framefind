@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { AlertCircle, UploadCloud, X } from 'lucide-react'
-import type { RejectedUploadFile } from '@/features/photos/hooks'
+import type { RejectedUploadFile } from '@/features/photos/usePhotoUploader'
 import { SUPPORTED_PHOTO_MIME_TYPES } from '@/features/photos/types'
 import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/utils/cn'

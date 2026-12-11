@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
@@ -96,6 +96,86 @@ describe('Upload Queue, Filters, Scan & Polling (#49)', () => {
       await screen.findByText(/unsupported format\. use jpeg, png, webp, or heic/i),
     ).toBeInTheDocument()
     expect(presignCalled).toBe(false)
+  })
+
+  it('rejects empty or oversized files before starting uploads', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    let presignCalled = false
+
+    mswServer.use(
+      http.get('/api/v1/events/evt-1', () => HttpResponse.json(baseEvent)),
+      http.get('/api/v1/events/evt-1/photos', () => HttpResponse.json([])),
+      http.post('/api/v1/events/evt-1/photos/presign', () => {
+        presignCalled = true
+        return HttpResponse.json({}, { status: 201 })
+      }),
+    )
+
+    renderWorkspace()
+
+    const fileInput = await screen.findByLabelText(/choose photos to upload/i)
+    const emptyFile = new File([], 'empty.jpg', { type: 'image/jpeg' })
+    const oversizedFile = new File(['x'], 'huge.jpg', { type: 'image/jpeg' })
+    Object.defineProperty(oversizedFile, 'size', {
+      value: 50 * 1024 * 1024 + 1,
+    })
+
+    await user.upload(fileInput, [emptyFile, oversizedFile])
+
+    const errors = await screen.findAllByText(
+      /file must be between 1 b and 50 mb/i,
+    )
+    expect(errors).toHaveLength(2)
+    expect(presignCalled).toBe(false)
+  })
+
+  it('supports drag-and-drop uploads including .heic files with empty browser MIME type', async () => {
+    let presignedContentType: string | null = null
+
+    mswServer.use(
+      http.get('/api/v1/events/evt-1', () => HttpResponse.json(baseEvent)),
+      http.get('/api/v1/events/evt-1/photos', () => HttpResponse.json([])),
+      http.post('/api/v1/events/evt-1/photos/presign', async ({ request }) => {
+        const body = (await request.json()) as { content_type: string }
+        presignedContentType = body.content_type
+        return HttpResponse.json(
+          {
+            photo_id: 'photo-heic',
+            upload_url: 'https://s3.example.com/upload/photo-heic',
+            expires_in: 300,
+          },
+          { status: 201 },
+        )
+      }),
+      http.put('https://s3.example.com/upload/photo-heic', () =>
+        new HttpResponse(null, { status: 200 }),
+      ),
+      http.post('/api/v1/events/evt-1/photos/photo-heic/confirm', () =>
+        HttpResponse.json({
+          id: 'photo-heic',
+          event_id: 'evt-1',
+          filename: 'portrait.heic',
+          mime_type: 'image/heic',
+          file_size: 4,
+          processing_status: 'PENDING',
+          url: 'https://cdn.example.com/portrait.heic',
+        }),
+      ),
+    )
+
+    renderWorkspace()
+
+    const dropzone = (await screen.findByText(/drag and drop photos here/i))
+      .closest('div')!
+    const heicFile = new File(['heic'], 'portrait.heic', { type: '' })
+
+    fireEvent.drop(dropzone, {
+      dataTransfer: { files: [heicFile] },
+    })
+
+    expect(await screen.findByText('portrait.heic')).toBeInTheDocument()
+    expect(await screen.findByText('Uploaded')).toBeInTheDocument()
+    expect(presignedContentType).toBe('image/heic')
   })
 
   it('runs 2-step presign -> S3 PUT (no Auth header) -> confirm and updates Upload Queue Drawer', async () => {
@@ -355,6 +435,61 @@ describe('Upload Queue, Filters, Scan & Polling (#49)', () => {
     const settledPhotoFetches = photoFetches
     expect(settledEventFetches).toBeGreaterThanOrEqual(2)
     expect(settledPhotoFetches).toBeGreaterThanOrEqual(2)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8500)
+    })
+
+    expect(eventFetches).toBe(settledEventFetches)
+    expect(photoFetches).toBe(settledPhotoFetches)
+  })
+
+  it('polls both Event and Photos when Event is READY but a Photo is PROCESSING', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let eventFetches = 0
+    let photoFetches = 0
+
+    mswServer.use(
+      http.get('/api/v1/events/evt-1', () => {
+        eventFetches += 1
+        return HttpResponse.json({
+          ...baseEvent,
+          status: 'READY',
+        })
+      }),
+      http.get('/api/v1/events/evt-1/photos', () => {
+        photoFetches += 1
+        return HttpResponse.json([
+          {
+            id: 'p-1',
+            event_id: 'evt-1',
+            filename: 'rescan.jpg',
+            mime_type: 'image/jpeg',
+            file_size: 100,
+            processing_status: photoFetches >= 2 ? 'COMPLETED' : 'PROCESSING',
+            url: 'https://cdn.example.com/rescan.jpg',
+          },
+        ])
+      }),
+    )
+
+    renderWorkspace()
+
+    expect(await screen.findByText('rescan.jpg')).toBeInTheDocument()
+    expect(eventFetches).toBe(1)
+    expect(photoFetches).toBe(1)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4100)
+    })
+
+    await waitFor(() => {
+      expect(photoFetches).toBeGreaterThanOrEqual(2)
+      expect(eventFetches).toBeGreaterThanOrEqual(2)
+    })
+
+    const settledEventFetches = eventFetches
+    const settledPhotoFetches = photoFetches
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(8500)

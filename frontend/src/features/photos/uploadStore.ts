@@ -28,7 +28,7 @@ interface UploadQueueState {
     setDrawerOpen: (open: boolean) => void
     enqueueFiles: (eventId: string, files: File[]) => UploadQueueItem[]
     updateItem: (id: string, patch: Partial<UploadQueueItem>) => void
-    clearCompleted: (eventId?: string) => void
+    clearCompleted: (eventId: string) => void
     resetQueue: () => void
 }
 
@@ -72,10 +72,9 @@ export const useUploadQueueStore = create<UploadQueueState>((set) => ({
 
     clearCompleted: (eventId) =>
         set((state) => ({
-            items: state.items.filter((item) => {
-                if (item.status !== 'completed') return true
-                return eventId ? item.eventId !== eventId : false
-            }),
+            items: state.items.filter(
+                (item) => item.status !== 'completed' || item.eventId !== eventId,
+            ),
         })),
 
     resetQueue: () => set({ items: [], isDrawerOpen: false }),

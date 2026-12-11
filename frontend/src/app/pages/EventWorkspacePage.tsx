@@ -15,9 +15,9 @@ import { PhotoUploadDropzone } from '@/features/photos/components/PhotoUploadDro
 import { UploadQueueDrawer } from '@/features/photos/components/UploadQueueDrawer'
 import {
   useEventPhotos,
-  usePhotoUploader,
   useTriggerEventScan,
 } from '@/features/photos/hooks'
+import { usePhotoUploader } from '@/features/photos/usePhotoUploader'
 import { getErrorMessage } from '@/shared/api/client'
 import { Button } from '@/shared/components/ui/button'
 
@@ -60,12 +60,12 @@ export function EventWorkspacePage() {
   } = usePhotoUploader(eventId ?? '')
 
   const photos = photosQuery.data ?? []
-  const pendingPhotosCount = photos.filter(
-    (photo) => photo.processing_status === 'PENDING',
-  ).length
-  const failedPhotosCount = photos.filter(
-    (photo) => photo.processing_status === 'FAILED',
-  ).length
+  let pendingPhotosCount = 0
+  let failedPhotosCount = 0
+  for (const photo of photos) {
+    if (photo.processing_status === 'PENDING') pendingPhotosCount += 1
+    else if (photo.processing_status === 'FAILED') failedPhotosCount += 1
+  }
 
   function handleTriggerScan(retryFailed: boolean) {
     setScanFeedback(null)
@@ -135,17 +135,23 @@ export function EventWorkspacePage() {
         <EventWorkspaceHeader
           event={event}
           photosCount={photos.length}
-          pendingPhotosCount={pendingPhotosCount}
-          failedPhotosCount={failedPhotosCount}
-          isScanning={scanMutation.isPending}
-          scanFeedback={scanFeedback}
-          scanError={
-            scanMutation.isError
-              ? getErrorMessage(
-                  scanMutation.error,
-                  'Failed to start face scan.',
-                )
-              : null
+          scan={
+            event.is_organizer
+              ? {
+                  pendingPhotosCount,
+                  failedPhotosCount,
+                  isScanning: scanMutation.isPending,
+                  scanFeedback,
+                  scanError: scanMutation.isError
+                    ? getErrorMessage(
+                        scanMutation.error,
+                        'Failed to start face scan.',
+                      )
+                    : null,
+                  onScanClick: () => handleTriggerScan(false),
+                  onRetryFailedClick: () => handleTriggerScan(true),
+                }
+              : undefined
           }
           onShareClick={
             event.is_organizer ? () => setIsShareOpen(true) : undefined
@@ -157,12 +163,6 @@ export function EventWorkspacePage() {
             event.is_organizer
               ? () => setDeleteTarget({ type: 'event' })
               : undefined
-          }
-          onScanClick={
-            event.is_organizer ? () => handleTriggerScan(false) : undefined
-          }
-          onRetryFailedClick={
-            event.is_organizer ? () => handleTriggerScan(true) : undefined
           }
         />
 

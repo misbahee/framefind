@@ -1,4 +1,8 @@
-import { apiRequest, type GetToken } from '@/shared/api/client'
+import {
+    apiRequest,
+    uploadFileToPresignedUrl,
+    type GetToken,
+} from '@/shared/api/client'
 import type {
     PhotoPresignRequest,
     PhotoPresignResponse,
@@ -53,6 +57,13 @@ export function presignPhotoUpload(
             body: JSON.stringify(payload),
         },
     )
+}
+
+export function uploadPhotoToPresignedUrl(
+    uploadUrl: string,
+    file: File,
+): Promise<void> {
+    return uploadFileToPresignedUrl(uploadUrl, file)
 }
 
 export function confirmPhotoUpload(
