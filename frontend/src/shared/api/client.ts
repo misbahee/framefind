@@ -24,6 +24,12 @@ export function getErrorMessage(error: unknown, fallback: string): string {
 
 const API_BASE = '/api/v1'
 
+function getApiBase(): string {
+    const rawOrigin = import.meta.env.VITE_API_BASE_URL
+    const origin = typeof rawOrigin === 'string' ? rawOrigin.trim().replace(/\/+$/, '') : ''
+    return origin ? `${origin}${API_BASE}` : API_BASE
+}
+
 export async function apiRequest<T>(
     path: string,
     getToken: GetToken,
@@ -31,9 +37,12 @@ export async function apiRequest<T>(
 ): Promise<T> {
     const token = await getToken()
     const headers = new Headers(init.headers)
-    const normalizedPath = path.startsWith(API_BASE)
+    const strippedPath = path.startsWith(API_BASE)
         ? path.slice(API_BASE.length)
         : path
+    const normalizedPath = strippedPath && !strippedPath.startsWith('/')
+        ? `/${strippedPath}`
+        : strippedPath
 
     if (token) {
         headers.set('Authorization', `Bearer ${token}`)
@@ -43,7 +52,7 @@ export async function apiRequest<T>(
         headers.set('Content-Type', 'application/json')
     }
 
-    const response = await fetch(`${API_BASE}${normalizedPath}`, {
+    const response = await fetch(`${getApiBase()}${normalizedPath}`, {
         ...init,
         headers,
     })
