@@ -20,7 +20,7 @@ class Settings(BaseSettings):
 
     BROKER_URL: str = "redis://localhost:6379/0"
 
-    SIMILARITY_THRESHOLD: float = 0.65
+    SIMILARITY_THRESHOLD: float = 0.30
     MAX_SELFIE_SIZE: int = 10485760
 
     model_config = SettingsConfigDict(

@@ -30,7 +30,7 @@ export function EventCard({
         data-highlighted={highlighted ? 'true' : undefined}
         className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <div className="aspect-video w-full bg-[#f0ede9]">
+        <div className="h-44 w-full shrink-0 overflow-hidden bg-[#f0ede9]">
           {event.cover_url ? (
             <img
               src={event.cover_url}

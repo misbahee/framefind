@@ -62,7 +62,7 @@ export function EventWorkspaceHeader({
       <section className="rounded-xl border border-hairline bg-surface-elevated p-4 sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center min-w-0">
-            <div className="aspect-video w-full shrink-0 overflow-hidden rounded-lg bg-[#f0ede9] sm:w-44 md:w-52">
+            <div className="h-40 w-full shrink-0 overflow-hidden rounded-lg bg-[#f0ede9] sm:h-28 sm:w-44 md:h-32 md:w-52">
               {event.cover_url ? (
                 <img
                   src={event.cover_url}
